@@ -188,6 +188,12 @@
     .tension-fill { height:100%; width:25%; background:#77c98b; border-radius:inherit; transition:width .2s, background .2s; }
     .fight-note { margin: 8px 0 0; text-align: center; color: #c0d9d0; font-size: .82rem; }
     #log { margin-top: 17px; padding: 12px 14px; border: 1px solid #ffffff14; border-radius: 10px; background: #102c32; color: #c0d9d0; min-height: 48px; text-align: center; }
+    .gear-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-top:1px solid #ffffff12; }
+    .gear-row strong { display:block; font-size:.85rem; }
+    .gear-row small { display:block; color:#a8c9bd; font-size:.72rem; margin-top:3px; }
+    .gear-row button, .inventory-row button { min-height:38px; padding:7px 11px; font-size:.78rem; white-space:nowrap; }
+    .inventory-row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 0; border-top:1px solid #ffffff12; font-size:.78rem; }
+    .inventory-row span { min-width:0; }
     .record { margin-top:16px; padding:14px; border:1px solid #ffffff18; border-radius:12px; background:#102c32; }
     .record-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; }
     .record h2 { margin:0; font-size:1.05rem; }
@@ -274,6 +280,12 @@
         <button id="catchClose">次の魚を狙う！</button>
       </div>
     </div>
+    <section class="record" aria-label="釣具ショップ" id="shopPanel">
+      <div class="record-heading"><h2>釣具ショップ</h2><strong id="wallet">所持金 500 G</strong></div>
+      <p class="record-note" style="text-align:left">釣った魚を売って道具を強化しよう！</p>
+      <div id="gearList"></div>
+      <div class="best-record"><strong>🐟 魚の売却</strong><p id="inventorySummary">売却できる魚はまだいません。</p><div id="inventoryList"></div><button id="sellAll" style="width:100%;margin-top:10px" disabled>魚をすべて売却</button></div>
+    </section>
     <section class="record" aria-label="釣果図鑑">
       <div class="record-heading"><h2>釣果図鑑</h2><strong id="catchTotal">合計 0匹</strong></div>
       <div class="species-list" id="speciesList"></div>
@@ -318,6 +330,11 @@
     const jumpingFish = document.querySelector("#jumpingFish");
     const spotGrid = document.querySelector("#spotGrid");
     const spotBadge = document.querySelector("#spotBadge");
+    const wallet = document.querySelector("#wallet");
+    const gearList = document.querySelector("#gearList");
+    const inventoryList = document.querySelector("#inventoryList");
+    const inventorySummary = document.querySelector("#inventorySummary");
+    const sellAllButton = document.querySelector("#sellAll");
     let timer = null;
     let biteTimer = null;
     let fightTimer = null;
@@ -350,6 +367,72 @@
     let currentSpot = fishingSpots[0];
     const storageKey = "tinyFishingCatchHistoryV1";
     let catchRecords = loadCatchRecords();
+    const economyKey = "tinyFishingEconomyV1";
+    const savedEconomy = (() => { try { return JSON.parse(localStorage.getItem(economyKey) || "{}"); } catch (error) { return {}; } })();
+    let money = Number.isFinite(savedEconomy.money) ? savedEconomy.money : 500;
+    let gearLevels = { rod:0, reel:0, line:0, ...(savedEconomy.gearLevels || {}) };
+    const gear = [
+      { id:"rod", name:"しなやかな釣り竿", max:3, costs:[400,900,1800], effect:level => "魚の引きを " + (level*10) + "%軽減", description:"竿のしなりで魚の強い引きを受け流す。" },
+      { id:"reel", name:"高性能リール", max:3, costs:[300,700,1400], effect:level => "巻き上げ時のテンション増加 −" + (level*2), description:"巻き上げ時に糸へかかる負担を減らす。" },
+      { id:"line", name:"強化釣り糸", max:3, costs:[350,800,1600], effect:level => "糸切れ限界 " + (95+level*10) + "%", description:"より高いテンションまで耐えられる。" }
+    ];
+    function saveEconomy() {
+      try { localStorage.setItem(economyKey, JSON.stringify({ money, gearLevels })); } catch (error) {}
+    }
+    function sellPrice(item) {
+      const fish = fishCatalog.find(entry => entry.name === item.name);
+      if (!fish) return 0;
+      const ratio = Number.isFinite(item.length) ? item.length / fish.baseLength : 1;
+      return Math.max(10, Math.round(fish.baseWeight * 180 * Math.pow(ratio,3)));
+    }
+    function renderShop() {
+      wallet.textContent = "所持金 " + money.toLocaleString("ja-JP") + " G";
+      gearList.innerHTML = gear.map(item => {
+        const level = Math.min(item.max, Math.max(0, Number(gearLevels[item.id]) || 0));
+        const cost = item.costs[level];
+        return '<div class="gear-row"><span><strong>' + item.name + '　Lv.' + level + '/' + item.max + '</strong><small>' + item.description + '<br>' + item.effect(level) + '</small></span><button data-upgrade="' + item.id + '"' + (level >= item.max || money < cost ? " disabled" : "") + '>' + (level >= item.max ? "最大強化" : cost.toLocaleString("ja-JP") + " Gで強化") + '</button></div>';
+      }).join("");
+      const unsold = catchRecords.filter(item => !item.sold);
+      inventorySummary.textContent = unsold.length ? "売却待ち " + unsold.length + "匹 ／ 合計 " + unsold.reduce((sum,item) => sum + sellPrice(item),0).toLocaleString("ja-JP") + " G" : "売却できる魚はまだいません。";
+      inventoryList.innerHTML = unsold.slice(-8).reverse().map(item => {
+        const index = catchRecords.indexOf(item);
+        return '<div class="inventory-row"><span>' + item.name + ' ' + (Number.isFinite(item.length) ? item.length.toFixed(1) + " cm" : "") + '</span><button data-sell="' + index + '">' + sellPrice(item) + ' Gで売却</button></div>';
+      }).join("");
+      sellAllButton.disabled = !unsold.length;
+      sellAllButton.textContent = unsold.length ? "魚をすべて売却（" + unsold.reduce((sum,item) => sum + sellPrice(item),0).toLocaleString("ja-JP") + " G）" : "魚をすべて売却";
+    }
+    gearList.addEventListener("click", event => {
+      const button = event.target.closest("[data-upgrade]");
+      if (!button) return;
+      const item = gear.find(entry => entry.id === button.dataset.upgrade);
+      const level = gearLevels[item.id] || 0;
+      if (!item || level >= item.max || money < item.costs[level]) return;
+      money -= item.costs[level];
+      gearLevels[item.id] = level + 1;
+      saveEconomy(); renderShop();
+      log.textContent = item.name + "を強化した！ " + item.effect(level + 1) + "！";
+    });
+    inventoryList.addEventListener("click", event => {
+      const button = event.target.closest("[data-sell]");
+      if (!button) return;
+      const item = catchRecords[Number(button.dataset.sell)];
+      if (!item || item.sold) return;
+      const price = sellPrice(item);
+      item.sold = true; money += price;
+      try { localStorage.setItem(storageKey, JSON.stringify(catchRecords)); } catch (error) {}
+      saveEconomy(); renderShop(); renderCatchRecords();
+      log.textContent = item.name + "を " + price + " Gで売却した！";
+    });
+    sellAllButton.addEventListener("click", () => {
+      const unsold = catchRecords.filter(item => !item.sold);
+      if (!unsold.length) return;
+      const total = unsold.reduce((sum,item) => sum + sellPrice(item),0);
+      unsold.forEach(item => { item.sold = true; });
+      money += total;
+      try { localStorage.setItem(storageKey, JSON.stringify(catchRecords)); } catch (error) {}
+      saveEconomy(); renderShop(); renderCatchRecords();
+      log.textContent = unsold.length + "匹の魚を " + total + " Gで売却した！";
+    });
 
     function renderSpots() {
       spotGrid.innerHTML = fishingSpots.map(spot =>
@@ -398,7 +481,7 @@
         const size = Number.isFinite(item.length) && Number.isFinite(item.weight)
           ? item.length.toFixed(1) + " cm / " + item.weight.toFixed(2) + " kg"
           : "サイズ記録なし";
-        return "<li><span><img class=\"history-fish\" src=\"./assets/fish/" + fish.image + "\" alt=\"\" /> " + fish.name + "<br><small>" + size + (item.spot ? " ・ " + item.spot : "") + "</small></span><time>" + stamp + "</time></li>";
+        return "<li><span><img class=\"history-fish\" src=\"./assets/fish/" + fish.image + "\" alt=\"\" /> " + fish.name + "<br><small>" + size + (item.spot ? " ・ " + item.spot : "") + (item.sold ? " ・ 売却済み" : " ・ 保管中") + "</small></span><time>" + stamp + "</time></li>";
       }).join("") : '<li class="empty">まだ釣果はありません。最初の一匹を釣りましょう！</li>';
     }
 
@@ -420,7 +503,7 @@
 
     function registerCatch(fish) {
       const evaluation = evaluateCatch(fish);
-      catchRecords.push({ name: fish.name, length: fish.length, weight: fish.weight, spot: currentSpot.name, time: Date.now() });
+      catchRecords.push({ name: fish.name, length: fish.length, weight: fish.weight, spot: currentSpot.name, time: Date.now(), sold:false });
       if (catchRecords.length > 100) catchRecords = catchRecords.slice(-100);
       try { localStorage.setItem(storageKey, JSON.stringify(catchRecords)); } catch (error) {}
       renderCatchRecords();
@@ -521,7 +604,7 @@
           length,
           weight: species.baseWeight * Math.pow(actualRatio, 3),
           power: Math.round(species.power * Math.pow(actualRatio, 2.5)),
-          pull: species.pull * Math.pow(actualRatio, 1.8),
+          pull: species.pull * Math.pow(actualRatio, 1.8) * (1 - (gearLevels.rod || 0) * 0.10),
           surge: Math.max(0.15, Math.min(0.75, species.surge * Math.pow(actualRatio, 0.45)))
         };
         fishMaxPower = caughtFish.power;
@@ -544,7 +627,7 @@
           showFishMood();
           updateTension();
           fightNote.textContent = fishSurging ? "赤い表示の間は竿をためよう！" : "緑の表示の間に巻こう！";
-          if (tension >= 95) {
+          if (tension >= 95 + (gearLevels.line || 0) * 10) {
             clearInterval(fightTimer);
             state = "idle";
             status.textContent = "プツン！ 糸が切れてしまった……";
@@ -561,12 +644,12 @@
         if (fishSurging) return;
         fishPower = Math.max(0, fishPower - 18);
         const remaining = Math.round((fishPower / fishMaxPower) * 100);
-        tension = Math.min(100, tension + 12);
+        tension = Math.min(100, tension + Math.max(4, 12 - (gearLevels.reel || 0) * 2));
         fightNote.textContent = "うまく巻けた！ 魚の体力が減った！";
         updateTension();
         fishPowerLabel.textContent = remaining + "%";
         fishMeter.style.width = remaining + "%";
-        if (tension >= 95) {
+        if (tension >= 95 + (gearLevels.line || 0) * 10) {
           clearInterval(fightTimer);
           state = "idle";
           status.textContent = "プツン！ 糸が切れてしまった……";
@@ -648,6 +731,7 @@
     document.querySelector("#reset").addEventListener("click", resetFishing);
     renderSpots();
     renderCatchRecords();
+    renderShop();
   </script>
 </body>
 </html>
