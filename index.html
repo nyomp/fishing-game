@@ -292,8 +292,7 @@
       catchRecords.push({ name: fish.name, length: fish.length, weight: fish.weight, spot: currentSpot.name, time: Date.now() });
       if (catchRecords.length > 100) catchRecords = catchRecords.slice(-100);
       try { localStorage.setItem(storageKey, JSON.stringify(catchRecords)); } catch (error) {}
-      renderSpots();
-    renderCatchRecords();
+      renderCatchRecords();
     }
 
     function updateTension() {
@@ -471,6 +470,7 @@
     });
 
     document.querySelector("#reset").addEventListener("click", resetFishing);
+    renderSpots();
     renderCatchRecords();
   </script>
 </body>
