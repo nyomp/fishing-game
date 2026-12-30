@@ -90,7 +90,11 @@
     .species-card .species-icon { display:block; font-size:1.65rem; filter:grayscale(1); opacity:.35; }
     .species-card.found .species-icon { filter:none; opacity:1; }
     .species-card strong { display:block; margin-top:4px; font-size:.75rem; }
-    .species-card small { display:block; color:#a8c9bd; font-size:.7rem; line-height:1.45; margin-top:3px; }\n    .best-record { margin-top:12px; padding:10px 12px; border-radius:9px; background:#ffffff0b; }\n    .best-record strong { color:#f1d98c; }\n    .best-record p { margin:4px 0 0; color:#a8c9bd; font-size:.78rem; }\n    .fight-size { color:#f1d98c; font-weight:750; }
+    .species-card small { display:block; color:#a8c9bd; font-size:.7rem; line-height:1.45; margin-top:3px; }
+    .best-record { margin-top:12px; padding:10px 12px; border-radius:9px; background:#ffffff0b; }
+    .best-record strong { color:#f1d98c; }
+    .best-record p { margin:4px 0 0; color:#a8c9bd; font-size:.78rem; }
+    .fight-size { color:#f1d98c; font-weight:750; }
     .record h3 { margin:0 0 6px; font-size:.85rem; color:#c0d9d0; }
     #catchHistory { list-style:none; padding:0; margin:0; }
     #catchHistory li { display:flex; justify-content:space-between; gap:8px; padding:7px 2px; border-top:1px solid #ffffff12; font-size:.8rem; }
@@ -135,7 +139,8 @@
         <span class="fish-icon" id="fishIcon">🐟</span>
         <div><strong id="fightCue">魚がおとなしい！</strong><small id="fightSubcue">今が巻き上げるチャンス</small></div>
       </div>
-      <div class="fight-size" id="fightSize">体長 -- cm / 重量 -- kg</div>\n      <div class="meter-label"><span>魚の体力</span><strong id="fishPower">100%</strong></div>
+      <div class="fight-size" id="fightSize">体長 -- cm / 重量 -- kg</div>
+      <div class="meter-label"><span>魚の体力</span><strong id="fishPower">100%</strong></div>
       <div class="meter"><div class="meter-fill" id="fishMeter"></div></div>
       
       <div class="tension-label"><span>糸の張り具合</span><strong id="tensionValue">25%</strong></div>
@@ -146,7 +151,8 @@
     <section class="record" aria-label="釣果図鑑">
       <div class="record-heading"><h2>釣果図鑑</h2><strong id="catchTotal">合計 0匹</strong></div>
       <div class="species-list" id="speciesList"></div>
-      <div class="best-record" id="bestRecord"></div>\n      <h3 style="margin-top:14px">最近の釣果</h3>
+      <div class="best-record" id="bestRecord"></div>
+      <h3 style="margin-top:14px">最近の釣果</h3>
       <ul id="catchHistory"><li class="empty">まだ釣果はありません。最初の一匹を釣りましょう！</li></ul>
       <p class="record-note">釣果はこのブラウザに保存されます。</p>
     </section>
@@ -163,7 +169,9 @@
     const fightPanel = document.querySelector("#fightPanel");
     const fishMeter = document.querySelector("#fishMeter");
     const fishPowerLabel = document.querySelector("#fishPower");
-    const fishIcon = document.querySelector("#fishIcon");\n    const fightSize = document.querySelector("#fightSize");\n    const bestRecord = document.querySelector("#bestRecord");
+    const fishIcon = document.querySelector("#fishIcon");
+    const fightSize = document.querySelector("#fightSize");
+    const bestRecord = document.querySelector("#bestRecord");
     const fightNote = document.querySelector("#fightNote");
     const fightVisual = document.querySelector("#fightVisual");
     const fightCue = document.querySelector("#fightCue");
