@@ -47,6 +47,20 @@
     .scene.river .hill { background:#58765c; }
     .scene.sea { background: linear-gradient(to bottom, #e8b98a 0%, #b4c9a0 20%, #5d9b9b 36%, #287b91 37%, #123e62 100%); }
     .scene.sea .hill { background:#547b69; }
+    /* Ver.012: dedicated illustrated backgrounds for each fishing spot */
+    .scene.pond, .scene.stream, .scene.river, .scene.sea {
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+    .scene.pond { background-image: url("./assets/pond-web.jpg"); }
+    .scene.stream { background-image: url("./assets/stream-web.jpg"); }
+    .scene.river { background-image: url("./assets/river-web.jpg"); }
+    .scene.sea { background-image: url("./assets/sea-web.jpg"); }
+    .scene .sun, .scene .hill, .scene .water, .scene .shore,
+    .scene .ripple, .scene .reeds { display: none; }
+    .scene .line { z-index: 3; }
+
     .spot-picker { margin:0 0 14px; padding:12px; border:1px solid #ffffff18; border-radius:12px; background:#102c32; }
     .spot-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:9px; }
     .spot-heading strong { font-size:.92rem; }
