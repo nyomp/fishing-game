@@ -315,7 +315,7 @@
       timer = null;
       biteTimer = null;
       state = "idle";
-      status.textContent = "池のほとりに到着しました。";
+      status.textContent = currentSpot.name + "に到着しました。";
       log.textContent = "水面を眺めながら、魚が来るのを待ちましょう。";
       float.textContent = "🎣";
       scene.className = "scene " + currentSpot.scene;
@@ -324,6 +324,7 @@
       reel.textContent = "合わせる！";
       waitButton.disabled = true;
       fightPanel.classList.remove("visible");
+      renderSpots();
       fishPower = 100;
       tension = 25;
       updateTension();
@@ -420,6 +421,7 @@
             reel.disabled = true;
             waitButton.disabled = true;
             fightPanel.classList.remove("visible");
+            renderSpots();
           }
         }, 700);
       } else if (state === "hooked") {
@@ -442,6 +444,7 @@
           reel.disabled = true;
           waitButton.disabled = true;
           fightPanel.classList.remove("visible");
+          renderSpots();
         } else if (fishPower <= 0) {
           clearInterval(fightTimer);
           state = "idle";
@@ -453,6 +456,7 @@
           reel.disabled = true;
           waitButton.disabled = true;
           fightPanel.classList.remove("visible");
+          renderSpots();
           reel.textContent = "合わせる！";
         }
       }
