@@ -3,52 +3,85 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173b43">
   <title>ちいさな釣り場</title>
   <style>
     * { box-sizing: border-box; }
+    :root { color-scheme: dark; }
     body {
-      margin: 0; min-height: 100vh; padding: 24px;
+      margin: 0; min-height: 100vh; padding: 18px;
       display: grid; place-items: center;
-      color: #eaf4f2; background: #102b35;
-      font-family: system-ui, sans-serif;
+      color: #edf7ef; background: #10282d;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     }
     main {
-      width: min(680px, 100%); padding: 24px;
-      border: 1px solid #527b83; border-radius: 18px;
-      background: #183d48; box-shadow: 0 18px 50px #06171c88;
+      width: min(720px, 100%); padding: clamp(16px, 4vw, 26px);
+      border: 1px solid #456b63; border-radius: 20px;
+      background: linear-gradient(145deg, #214a4b, #17373d);
+      box-shadow: 0 22px 60px #06141799;
     }
-    h1 { margin: 0 0 6px; font-size: 1.7rem; }
-    .sub { margin: 0 0 20px; color: #a9c9c9; }
-    .pond {
-      height: 210px; border-radius: 14px; overflow: hidden;
-      display: grid; place-items: center; position: relative;
-      background: linear-gradient(#7ab6bd 0 12%, #347f91 12% 55%, #15566d 100%);
-      border: 3px solid #8bc3bd;
+    header { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    h1 { margin: 0; font-size: clamp(1.35rem, 5vw, 1.8rem); letter-spacing: .04em; }
+    .sub { margin: 3px 0 0; color: #a8c9bd; font-size: .82rem; }
+    .day { color: #d8e9cf; background: #ffffff12; border: 1px solid #ffffff20; border-radius: 999px; padding: 6px 10px; font-size: .75rem; white-space: nowrap; }
+    .scene {
+      height: clamp(220px, 48vw, 300px); position: relative; overflow: hidden;
+      border-radius: 15px; border: 2px solid #789d83;
+      background: linear-gradient(to bottom, #e4b77b 0%, #8db99a 17%, #477f73 35%, #286b70 36%, #174b59 100%);
+      isolation: isolate;
     }
-    .pond::before {
-      content: ""; position: absolute; inset: 18px 10% auto;
-      height: 2px; background: #c8f0e8aa;
-      box-shadow: 0 24px #c8f0e855, 0 55px #c8f0e833;
-    }
-    .float { font-size: 2.5rem; filter: drop-shadow(0 4px 3px #1238); }
-    .status { min-height: 2.8em; margin: 18px 0; text-align: center; font-size: 1.1rem; }
+    .sun { position: absolute; width: 54px; height: 54px; top: 22px; right: 15%; border-radius: 50%; background: #f8d99a; box-shadow: 0 0 35px #ffe4a777; }
+    .hill { position: absolute; left: -8%; right: -8%; top: 55px; height: 105px; background: #315e50; border-radius: 50% 50% 0 0 / 55% 55% 0 0; }
+    .hill.back { top: 74px; left: 35%; background: #527b5c; opacity: .9; }
+    .shore { position: absolute; left: -4%; right: -4%; bottom: -4px; height: 34%; background: linear-gradient(#8b9862, #536b48); clip-path: polygon(0 25%, 16% 8%, 32% 26%, 48% 12%, 67% 25%, 83% 5%, 100% 22%, 100% 100%, 0 100%); z-index: 2; }
+    .water { position: absolute; left: 0; right: 0; top: 36%; bottom: 0; background: linear-gradient(180deg, #3a8990, #155568 65%, #103e50); }
+    .water::before { content: ""; position: absolute; inset: 15px 7% auto; height: 2px; background: #b5e0c888; box-shadow: 0 28px #b5e0c855, 70px 58px #b5e0c844, 210px 20px #b5e0c844; }
+    .ripple { position: absolute; width: 90px; height: 22px; border: 2px solid #c3e8d888; border-radius: 50%; left: 53%; top: 60%; transform: translate(-50%, -50%); animation: ripple 3.2s ease-out infinite; }
+    .ripple.two { animation-delay: 1.6s; }
+    .bobber { position: absolute; z-index: 3; left: 53%; top: 53%; font-size: 2rem; transform: translate(-50%, -50%); filter: drop-shadow(0 3px 3px #082a35aa); animation: bob 2.2s ease-in-out infinite; }
+    .line { position: absolute; z-index: 3; left: 53%; top: 28%; width: 1px; height: 27%; background: #e5eee1aa; transform: rotate(5deg); transform-origin: top; }
+    .reeds { position: absolute; z-index: 4; bottom: 16%; left: 5%; color: #a9b878; font-size: 2rem; text-shadow: 18px 8px #718b5c, 34px -3px #9eb475; }
+    .scene.waiting .bobber { animation-duration: .8s; }
+    .scene.bite .bobber { animation: dip .35s ease-in-out infinite alternate; }
+    @keyframes bob { 0%,100% { margin-top: -3px; } 50% { margin-top: 4px; } }
+    @keyframes ripple { 0% { opacity: .65; transform: translate(-50%,-50%) scale(.35); } 100% { opacity: 0; transform: translate(-50%,-50%) scale(1.5); } }
+    @keyframes dip { from { margin-top: 0; } to { margin-top: 22px; } }
+    .status { min-height: 2.8em; margin: 17px 0 12px; text-align: center; font-size: 1.05rem; font-weight: 650; }
     .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
     button {
-      border: 0; border-radius: 10px; padding: 12px 20px;
-      color: #102b35; background: #b8e1d2; font: inherit; font-weight: 700;
-      cursor: pointer;
+      min-height: 46px; border: 0; border-radius: 11px; padding: 11px 18px;
+      color: #143238; background: #c6e4c9; font: inherit; font-weight: 750;
+      cursor: pointer; touch-action: manipulation;
     }
-    button:disabled { opacity: .4; cursor: default; }
-    #log { margin-top: 20px; padding: 12px 14px; border-radius: 10px; background: #0d2831; color: #b9d4d1; min-height: 48px; }
-    footer { margin-top: 16px; text-align: center; color: #8fb1b1; font-size: .8rem; }
+    button:active:not(:disabled) { transform: translateY(1px); filter: brightness(.94); }
+    button:disabled { opacity: .42; cursor: default; }
+    #reset { color: #e1eee8; background: #42676a; }
+    #log { margin-top: 17px; padding: 12px 14px; border: 1px solid #ffffff14; border-radius: 10px; background: #102c32; color: #c0d9d0; min-height: 48px; text-align: center; }
+    footer { margin-top: 14px; text-align: center; color: #91b2a8; font-size: .76rem; }
+    @media (max-width: 420px) { body { padding: 10px; } main { padding: 14px; } .actions button { flex: 1 1 42%; padding-inline: 10px; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
   </style>
 </head>
 <body>
   <main>
-    <h1>ちいさな釣り場</h1>
-    <p class="sub">Fishing prototype / 001</p>
-    <section class="pond" aria-label="池">
-      <div class="float" id="float">🎣</div>
+    <header>
+      <div>
+        <h1>ちいさな釣り場</h1>
+        <p class="sub">Fishing prototype / 002</p>
+      </div>
+      <span class="day">朝の池</span>
+    </header>
+    <section class="scene" id="scene" aria-label="朝の池の釣り場">
+      <div class="sun"></div>
+      <div class="hill back"></div>
+      <div class="hill"></div>
+      <div class="water"></div>
+      <div class="ripple"></div>
+      <div class="ripple two"></div>
+      <div class="line"></div>
+      <div class="bobber" id="float">🎣</div>
+      <div class="reeds">♨</div>
+      <div class="shore"></div>
     </section>
     <p class="status" id="status">池のほとりに到着しました。</p>
     <div class="actions">
@@ -56,8 +89,8 @@
       <button id="reel" disabled>リールを巻く！</button>
       <button id="reset">最初から</button>
     </div>
-    <div id="log" aria-live="polite">ここに釣果や状況が表示されます。</div>
-    <footer>まずは動作確認用の小さな試作品です。</footer>
+    <div id="log" aria-live="polite">水面を眺めながら、魚が来るのを待ちましょう。</div>
+    <footer>小さな釣り場へようこそ。</footer>
   </main>
   <script>
     const status = document.querySelector("#status");
@@ -65,6 +98,7 @@
     const cast = document.querySelector("#cast");
     const reel = document.querySelector("#reel");
     const float = document.querySelector("#float");
+    const scene = document.querySelector("#scene");
     let timer = null;
     let state = "idle";
 
@@ -75,11 +109,13 @@
       status.textContent = "……魚が来るのを待っています。";
       log.textContent = "水面に小さな波紋が広がっています。";
       float.textContent = "🪝";
+      scene.className = "scene waiting";
       timer = setTimeout(() => {
         state = "bite";
         status.textContent = "アタリだ！！ 今だ、巻き上げろ！";
-        log.textContent = "ウキが沈みました！";
+        log.textContent = "ウキが勢いよく沈みました！";
         float.textContent = "❗";
+        scene.className = "scene bite";
         reel.disabled = false;
       }, 1800 + Math.random() * 2200);
     });
@@ -91,6 +127,7 @@
       status.textContent = "釣れました！";
       log.textContent = fish + " が釣れた！（仮）";
       float.textContent = "🐟";
+      scene.className = "scene";
       cast.disabled = false;
       reel.disabled = true;
     });
@@ -99,8 +136,9 @@
       clearTimeout(timer);
       state = "idle";
       status.textContent = "池のほとりに到着しました。";
-      log.textContent = "ここに釣果や状況が表示されます。";
+      log.textContent = "水面を眺めながら、魚が来るのを待ちましょう。";
       float.textContent = "🎣";
+      scene.className = "scene";
       cast.disabled = false;
       reel.disabled = true;
     });
