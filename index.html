@@ -177,7 +177,7 @@
     <header>
       <div>
         <h1>ちいさな釣り場</h1>
-        <p class="sub">Fishing prototype / 014</p>
+        <p class="sub">Fishing prototype / 015</p>
       </div>
       <span class="day" id="spotBadge">里の池</span>
     </header>
@@ -523,7 +523,10 @@
           catchImage.alt = caughtFish.name;
           catchName.textContent = caughtFish.name;
           catchDetails.textContent = caughtFish.length.toFixed(1) + " cm / " + caughtFish.weight.toFixed(2) + " kg";
-          catchCelebration.classList.add("visible");
+          // Let the splash play on the fishing scene before covering it with the catch card.
+          setTimeout(() => {
+            catchCelebration.classList.add("visible");
+          }, 850);
           cast.disabled = false;
           reel.disabled = true;
           waitButton.disabled = true;
