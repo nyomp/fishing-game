@@ -61,18 +61,37 @@
     .scene .ripple, .scene .reeds { display: none; }
     .scene .line { z-index: 3; }
     .scene.splash::after {
-      content:""; position:absolute; z-index:5; left:53%; top:57%;
-      width:34px; height:18px; border:4px solid #e8fbff;
-      border-radius:50%; transform:translate(-50%,-50%) scale(.2);
-      animation: splashBurst .75s ease-out forwards;
-      box-shadow: -24px -18px 0 -7px #e8fbff, 23px -23px 0 -8px #e8fbff,
-                  -34px 8px 0 -8px #e8fbff, 32px 10px 0 -8px #e8fbff;
+      content:""; position:absolute; z-index:6; left:53%; top:57%;
+      width:12px; height:12px; border-radius:50%;
+      background:radial-gradient(circle at 35% 30%, #ffffff 0 12%, #b8f5ff 38%, #36b9d4 72%, #1683a5 100%);
+      box-shadow:
+        -34px -18px 0 -2px #c8f8ff,
+        -22px -38px 0 -1px #e8fdff,
+        2px -46px 0 1px #8ceaff,
+        29px -34px 0 -1px #d8fbff,
+        43px -8px 0 0 #a7efff,
+        35px 23px 0 -2px #e8fdff,
+        9px 39px 0 -1px #8ceaff,
+        -21px 35px 0 0 #baf4ff,
+        -44px 13px 0 -2px #e8fdff;
       pointer-events:none;
+      animation:splashCore .62s cubic-bezier(.12,.65,.25,1) forwards;
     }
-    @keyframes splashBurst {
-      0% { opacity:1; transform:translate(-50%,-50%) scale(.2); }
-      70% { opacity:.9; transform:translate(-50%,-50%) scale(3.4); }
-      100% { opacity:0; transform:translate(-50%,-50%) scale(4.2); }
+    .scene.splash::before {
+      content:""; position:absolute; z-index:5; left:53%; top:59%;
+      width:22px; height:9px; border:3px solid #d9fbff;
+      border-radius:50%; opacity:0; pointer-events:none;
+      animation:splashRing .55s ease-out .08s forwards;
+    }
+    @keyframes splashCore {
+      0% { opacity:0; transform:translate(-50%,-50%) scale(.25); }
+      18% { opacity:1; transform:translate(-50%,-50%) scale(.8); }
+      55% { opacity:1; transform:translate(-50%,-65%) scale(1.25); }
+      100% { opacity:0; transform:translate(-50%,-85%) scale(.7); }
+    }
+    @keyframes splashRing {
+      0% { opacity:.9; transform:translate(-50%,-50%) scale(.35); }
+      100% { opacity:0; transform:translate(-50%,-50%) scale(4.5); }
     }
     .catch-celebration {
       display:none; position:fixed; inset:0; z-index:30; padding:20px;
