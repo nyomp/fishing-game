@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ちいさな釣り場</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; padding: 24px;
+      display: grid; place-items: center;
+      color: #eaf4f2; background: #102b35;
+      font-family: system-ui, sans-serif;
+    }
+    main {
+      width: min(680px, 100%); padding: 24px;
+      border: 1px solid #527b83; border-radius: 18px;
+      background: #183d48; box-shadow: 0 18px 50px #06171c88;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.7rem; }
+    .sub { margin: 0 0 20px; color: #a9c9c9; }
+    .pond {
+      height: 210px; border-radius: 14px; overflow: hidden;
+      display: grid; place-items: center; position: relative;
+      background: linear-gradient(#7ab6bd 0 12%, #347f91 12% 55%, #15566d 100%);
+      border: 3px solid #8bc3bd;
+    }
+    .pond::before {
+      content: ""; position: absolute; inset: 18px 10% auto;
+      height: 2px; background: #c8f0e8aa;
+      box-shadow: 0 24px #c8f0e855, 0 55px #c8f0e833;
+    }
+    .float { font-size: 2.5rem; filter: drop-shadow(0 4px 3px #1238); }
+    .status { min-height: 2.8em; margin: 18px 0; text-align: center; font-size: 1.1rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+    button {
+      border: 0; border-radius: 10px; padding: 12px 20px;
+      color: #102b35; background: #b8e1d2; font: inherit; font-weight: 700;
+      cursor: pointer;
+    }
+    button:disabled { opacity: .4; cursor: default; }
+    #log { margin-top: 20px; padding: 12px 14px; border-radius: 10px; background: #0d2831; color: #b9d4d1; min-height: 48px; }
+    footer { margin-top: 16px; text-align: center; color: #8fb1b1; font-size: .8rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>ちいさな釣り場</h1>
+    <p class="sub">Fishing prototype / 001</p>
+    <section class="pond" aria-label="池">
+      <div class="float" id="float">🎣</div>
+    </section>
+    <p class="status" id="status">池のほとりに到着しました。</p>
+    <div class="actions">
+      <button id="cast">仕掛けを投げる</button>
+      <button id="reel" disabled>リールを巻く！</button>
+      <button id="reset">最初から</button>
+    </div>
+    <div id="log" aria-live="polite">ここに釣果や状況が表示されます。</div>
+    <footer>まずは動作確認用の小さな試作品です。</footer>
+  </main>
+  <script>
+    const status = document.querySelector("#status");
+    const log = document.querySelector("#log");
+    const cast = document.querySelector("#cast");
+    const reel = document.querySelector("#reel");
+    const float = document.querySelector("#float");
+    let timer = null;
+    let state = "idle";
+
+    cast.addEventListener("click", () => {
+      if (state !== "idle") return;
+      state = "waiting";
+      cast.disabled = true;
+      status.textContent = "……魚が来るのを待っています。";
+      log.textContent = "水面に小さな波紋が広がっています。";
+      float.textContent = "🪝";
+      timer = setTimeout(() => {
+        state = "bite";
+        status.textContent = "アタリだ！！ 今だ、巻き上げろ！";
+        log.textContent = "ウキが沈みました！";
+        float.textContent = "❗";
+        reel.disabled = false;
+      }, 1800 + Math.random() * 2200);
+    });
+
+    reel.addEventListener("click", () => {
+      if (state !== "bite") return;
+      state = "idle";
+      const fish = ["小さなフナ", "元気なコイ", "きれいなブルーギル"][Math.floor(Math.random() * 3)];
+      status.textContent = "釣れました！";
+      log.textContent = fish + " が釣れた！（仮）";
+      float.textContent = "🐟";
+      cast.disabled = false;
+      reel.disabled = true;
+    });
+
+    document.querySelector("#reset").addEventListener("click", () => {
+      clearTimeout(timer);
+      state = "idle";
+      status.textContent = "池のほとりに到着しました。";
+      log.textContent = "ここに釣果や状況が表示されます。";
+      float.textContent = "🎣";
+      cast.disabled = false;
+      reel.disabled = true;
+    });
+  </script>
+</body>
+</html>
