@@ -42,7 +42,9 @@
     .line { position: absolute; z-index: 3; left: 53%; top: 28%; width: 1px; height: 27%; background: #e5eee1aa; transform: rotate(5deg); transform-origin: top; }
     .reeds { position: absolute; z-index: 4; bottom: 16%; left: 5%; color: #a9b878; font-size: 2rem; text-shadow: 18px 8px #718b5c, 34px -3px #9eb475; }
     .scene.waiting .bobber { animation-duration: .8s; }
-    .scene.bite .bobber { animation: dip .35s ease-in-out infinite alternate; }
+    .scene.nibble .bobber { animation: nibble .22s ease-in-out infinite alternate; }
+    .scene.bite .bobber { animation: dip .22s ease-in-out infinite alternate; }
+    @keyframes nibble { from { transform: translate(-50%,-50%) rotate(-8deg); } to { transform: translate(-50%,-50%) rotate(8deg) translateY(4px); } }
     @keyframes bob { 0%,100% { margin-top: -3px; } 50% { margin-top: 4px; } }
     @keyframes ripple { 0% { opacity: .65; transform: translate(-50%,-50%) scale(.35); } 100% { opacity: 0; transform: translate(-50%,-50%) scale(1.5); } }
     @keyframes dip { from { margin-top: 0; } to { margin-top: 22px; } }
@@ -67,7 +69,7 @@
     <header>
       <div>
         <h1>ちいさな釣り場</h1>
-        <p class="sub">Fishing prototype / 002</p>
+        <p class="sub">Fishing prototype / 003</p>
       </div>
       <span class="day">朝の池</span>
     </header>
@@ -86,7 +88,7 @@
     <p class="status" id="status">池のほとりに到着しました。</p>
     <div class="actions">
       <button id="cast">仕掛けを投げる</button>
-      <button id="reel" disabled>リールを巻く！</button>
+      <button id="reel" disabled>合わせる！</button>
       <button id="reset">最初から</button>
     </div>
     <div id="log" aria-live="polite">水面を眺めながら、魚が来るのを待ちましょう。</div>
@@ -100,7 +102,23 @@
     const float = document.querySelector("#float");
     const scene = document.querySelector("#scene");
     let timer = null;
+    let biteTimer = null;
     let state = "idle";
+
+    function resetFishing() {
+      clearTimeout(timer);
+      clearTimeout(biteTimer);
+      timer = null;
+      biteTimer = null;
+      state = "idle";
+      status.textContent = "池のほとりに到着しました。";
+      log.textContent = "水面を眺めながら、魚が来るのを待ちましょう。";
+      float.textContent = "🎣";
+      scene.className = "scene";
+      cast.disabled = false;
+      reel.disabled = true;
+      reel.textContent = "合わせる！";
+    }
 
     cast.addEventListener("click", () => {
       if (state !== "idle") return;
@@ -110,38 +128,55 @@
       log.textContent = "水面に小さな波紋が広がっています。";
       float.textContent = "🪝";
       scene.className = "scene waiting";
+
       timer = setTimeout(() => {
-        state = "bite";
-        status.textContent = "アタリだ！！ 今だ、巻き上げろ！";
-        log.textContent = "ウキが勢いよく沈みました！";
-        float.textContent = "❗";
-        scene.className = "scene bite";
-        reel.disabled = false;
+        state = "nibble";
+        status.textContent = "ん？ ウキが小さく動いた……";
+        log.textContent = "前アタリです。もう少し様子を見ましょう。";
+        scene.className = "scene nibble";
+        timer = setTimeout(() => {
+          state = "bite";
+          status.textContent = "今だ！！ ウキが沈んだ！";
+          log.textContent = "本アタリ！ すぐに「合わせる！」を押してください！";
+          float.textContent = "❗";
+          scene.className = "scene bite";
+          reel.disabled = false;
+          biteTimer = setTimeout(() => {
+            if (state !== "bite") return;
+            state = "idle";
+            status.textContent = "ああっ、魚に逃げられた……";
+            log.textContent = "合わせるのが遅かったようです。もう一度挑戦しましょう。";
+            float.textContent = "🎣";
+            scene.className = "scene";
+            cast.disabled = false;
+            reel.disabled = true;
+          }, 1500);
+        }, 900 + Math.random() * 700);
       }, 1800 + Math.random() * 2200);
     });
 
     reel.addEventListener("click", () => {
-      if (state !== "bite") return;
-      state = "idle";
-      const fish = ["小さなフナ", "元気なコイ", "きれいなブルーギル"][Math.floor(Math.random() * 3)];
-      status.textContent = "釣れました！";
-      log.textContent = fish + " が釣れた！（仮）";
-      float.textContent = "🐟";
-      scene.className = "scene";
-      cast.disabled = false;
-      reel.disabled = true;
+      if (state === "bite") {
+        clearTimeout(biteTimer);
+        state = "hooked";
+        status.textContent = "魚が掛かった！";
+        log.textContent = "フッキング成功！ 今度はリールを巻きましょう。";
+        float.textContent = "🐟";
+        scene.className = "scene";
+        reel.textContent = "巻き上げる！";
+      } else if (state === "hooked") {
+        state = "idle";
+        const fish = ["小さなフナ", "元気なコイ", "きれいなブルーギル"][Math.floor(Math.random() * 3)];
+        status.textContent = "釣れました！";
+        log.textContent = fish + " が釣れた！（仮）";
+        float.textContent = "🐟";
+        cast.disabled = false;
+        reel.disabled = true;
+        reel.textContent = "合わせる！";
+      }
     });
 
-    document.querySelector("#reset").addEventListener("click", () => {
-      clearTimeout(timer);
-      state = "idle";
-      status.textContent = "池のほとりに到着しました。";
-      log.textContent = "水面を眺めながら、魚が来るのを待ちましょう。";
-      float.textContent = "🎣";
-      scene.className = "scene";
-      cast.disabled = false;
-      reel.disabled = true;
-    });
+    document.querySelector("#reset").addEventListener("click", resetFishing);
   </script>
 </body>
 </html>
