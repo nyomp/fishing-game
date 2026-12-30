@@ -590,6 +590,7 @@
           catchImage.src = "./assets/fish/" + caughtFish.image;
           catchImage.alt = caughtFish.name;
           catchName.textContent = caughtFish.name;
+          document.querySelector("#catchTitle").textContent = evaluation.ratio < 0.85 ? "小ぶりだけど釣れた！" : evaluation.ratio < 1.15 ? "魚を釣り上げた！" : evaluation.ratio < 1.40 ? "良型を釣り上げた！" : evaluation.ratio < 1.75 ? "大物を釣り上げた！！" : evaluation.ratio < 2.20 ? "超大物を釣り上げた！！！" : "規格外の怪物だ！！！！";
           catchGrade.textContent = evaluation.grade;
           catchPraise.textContent = evaluation.praise;
           catchDetails.textContent = caughtFish.length.toFixed(1) + " cm / " + caughtFish.weight.toFixed(2) + " kg";
