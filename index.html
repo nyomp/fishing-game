@@ -81,6 +81,21 @@
     .tension-fill { height:100%; width:25%; background:#77c98b; border-radius:inherit; transition:width .2s, background .2s; }
     .fight-note { margin: 8px 0 0; text-align: center; color: #c0d9d0; font-size: .82rem; }
     #log { margin-top: 17px; padding: 12px 14px; border: 1px solid #ffffff14; border-radius: 10px; background: #102c32; color: #c0d9d0; min-height: 48px; text-align: center; }
+    .record { margin-top:16px; padding:14px; border:1px solid #ffffff18; border-radius:12px; background:#102c32; }
+    .record-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .record h2 { margin:0; font-size:1.05rem; }
+    .record-heading strong { color:#d8e9cf; font-size:.85rem; }
+    .species-list { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0 14px; }
+    .species-card { padding:10px 5px; text-align:center; border-radius:9px; background:#ffffff0b; }
+    .species-card .species-icon { display:block; font-size:1.65rem; filter:grayscale(1); opacity:.35; }
+    .species-card.found .species-icon { filter:none; opacity:1; }
+    .species-card strong { display:block; margin-top:4px; font-size:.75rem; }
+    .species-card small { color:#a8c9bd; font-size:.72rem; }
+    .record h3 { margin:0 0 6px; font-size:.85rem; color:#c0d9d0; }
+    #catchHistory { list-style:none; padding:0; margin:0; }
+    #catchHistory li { display:flex; justify-content:space-between; gap:8px; padding:7px 2px; border-top:1px solid #ffffff12; font-size:.8rem; }
+    #catchHistory .empty { color:#91b2a8; justify-content:center; text-align:center; }
+    .record-note { margin:9px 0 0; color:#91b2a8; text-align:right; font-size:.68rem; }
     footer { margin-top: 14px; text-align: center; color: #91b2a8; font-size: .76rem; }
     @media (max-width: 420px) { body { padding: 10px; } main { padding: 14px; } .actions button { flex: 1 1 42%; padding-inline: 10px; } }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
@@ -91,7 +106,7 @@
     <header>
       <div>
         <h1>ちいさな釣り場</h1>
-        <p class="sub">Fishing prototype / 007</p>
+        <p class="sub">Fishing prototype / 008</p>
       </div>
       <span class="day">朝の池</span>
     </header>
@@ -128,6 +143,13 @@
       <p class="fight-note" id="fightNote">魚が暴れたら「竿をためる」、おとなしい時に「巻く！」</p>
     </section>
     <div id="log" aria-live="polite">水面を眺めながら、魚が来るのを待ちましょう。</div>
+    <section class="record" aria-label="釣果図鑑">
+      <div class="record-heading"><h2>釣果図鑑</h2><strong id="catchTotal">合計 0匹</strong></div>
+      <div class="species-list" id="speciesList"></div>
+      <h3>最近の釣果</h3>
+      <ul id="catchHistory"><li class="empty">まだ釣果はありません。最初の一匹を釣りましょう！</li></ul>
+      <p class="record-note">釣果はこのブラウザに保存されます。</p>
+    </section>
     <footer>小さな釣り場へようこそ。</footer>
   </main>
   <script>
@@ -148,6 +170,9 @@
     const fightSubcue = document.querySelector("#fightSubcue");
     const tensionMeter = document.querySelector("#tensionMeter");
     const tensionValue = document.querySelector("#tensionValue");
+    const catchTotal = document.querySelector("#catchTotal");
+    const speciesList = document.querySelector("#speciesList");
+    const catchHistory = document.querySelector("#catchHistory");
     let timer = null;
     let biteTimer = null;
     let fightTimer = null;
@@ -157,6 +182,42 @@
     let tension = 25;
     let fishSurging = false;
     let state = "idle";
+    const fishCatalog = [
+      { name: "小さなフナ", icon: "🐟" },
+      { name: "元気なコイ", icon: "🐠" },
+      { name: "ブルーギル", icon: "🐡" }
+    ];
+    const storageKey = "tinyFishingCatchHistoryV1";
+    let catchRecords = loadCatchRecords();
+
+    function loadCatchRecords() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
+        return Array.isArray(saved) ? saved.filter(item => item && fishCatalog.some(f => f.name === item.name) && typeof item.time === "number") : [];
+      } catch (error) { return []; }
+    }
+
+    function renderCatchRecords() {
+      catchTotal.textContent = "合計 " + catchRecords.length + "匹";
+      speciesList.innerHTML = fishCatalog.map(fish => {
+        const count = catchRecords.filter(item => item.name === fish.name).length;
+        return '<div class="species-card ' + (count ? "found" : "") + '"><span class="species-icon">' + fish.icon + '</span><strong>' + fish.name + '</strong><small>' + (count ? count + "匹" : "未発見") + '</small></div>';
+      }).join("");
+      const recent = catchRecords.slice(-5).reverse();
+      catchHistory.innerHTML = recent.length ? recent.map(item => {
+        const fish = fishCatalog.find(f => f.name === item.name);
+        const date = new Date(item.time);
+        const stamp = (date.getMonth() + 1) + "/" + date.getDate() + " " + String(date.getHours()).padStart(2,"0") + ":" + String(date.getMinutes()).padStart(2,"0");
+        return "<li><span>" + fish.icon + " " + fish.name + "</span><time>" + stamp + "</time></li>";
+      }).join("") : '<li class="empty">まだ釣果はありません。最初の一匹を釣りましょう！</li>';
+    }
+
+    function registerCatch(fish) {
+      catchRecords.push({ name: fish.name, time: Date.now() });
+      if (catchRecords.length > 100) catchRecords = catchRecords.slice(-100);
+      try { localStorage.setItem(storageKey, JSON.stringify(catchRecords)); } catch (error) {}
+      renderCatchRecords();
+    }
 
     function updateTension() {
       tensionValue.textContent = Math.round(tension) + "%";
@@ -300,6 +361,7 @@
           state = "idle";
           status.textContent = "釣れました！";
           log.textContent = caughtFish.name + " を釣り上げた！";
+          registerCatch(caughtFish);
           float.textContent = "🐟";
           cast.disabled = false;
           reel.disabled = true;
@@ -322,6 +384,7 @@
     });
 
     document.querySelector("#reset").addEventListener("click", resetFishing);
+    renderCatchRecords();
   </script>
 </body>
 </html>
