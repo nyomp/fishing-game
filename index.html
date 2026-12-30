@@ -127,7 +127,7 @@
     <header>
       <div>
         <h1>ちいさな釣り場</h1>
-        <p class="sub">Fishing prototype / 011</p>
+        <p class="sub">Fishing prototype / 012</p>
       </div>
       <span class="day" id="spotBadge">里の池</span>
     </header>
@@ -214,8 +214,8 @@
     let fishSurging = false;
     let state = "idle";
     const fishCatalog = [
-      { name: "小さなフナ", icon: "🐟", baseLength: 20, baseWeight: 0.25, power: 72, surge: 0.30, pull: 11, recovery: 6 },
-      { name: "元気なコイ", icon: "🐠", baseLength: 50, baseWeight: 2.5, power: 135, surge: 0.52, pull: 20, recovery: 3 },
+      { name: "フナ", icon: "🐟", baseLength: 20, baseWeight: 0.25, power: 72, surge: 0.30, pull: 11, recovery: 6 },
+      { name: "コイ", icon: "🐠", baseLength: 50, baseWeight: 2.5, power: 135, surge: 0.52, pull: 20, recovery: 3 },
       { name: "ブルーギル", icon: "🐡", baseLength: 15, baseWeight: 0.12, power: 92, surge: 0.40, pull: 15, recovery: 5 },
       { name: "ヤマメ", icon: "🐟", baseLength: 25, baseWeight: 0.35, power: 100, surge: 0.43, pull: 15, recovery: 5 },
       { name: "イワナ", icon: "🐟", baseLength: 28, baseWeight: 0.45, power: 112, surge: 0.46, pull: 17, recovery: 4 },
@@ -228,9 +228,9 @@
       { name: "クロダイ", icon: "🐠", baseLength: 40, baseWeight: 1.2, power: 145, surge: 0.54, pull: 21, recovery: 3 }
     ];
     const fishingSpots = [
-      { id:"pond", name:"里の池", icon:"🏞️", description:"身近な魚が集まる静かな池", scene:"pond", fish:["小さなフナ","元気なコイ","ブルーギル"] },
+      { id:"pond", name:"里の池", icon:"🏞️", description:"身近な魚が集まる静かな池", scene:"pond", fish:["フナ","コイ","ブルーギル"] },
       { id:"stream", name:"山の渓流", icon:"🌲", description:"冷たい流れに渓流魚が棲む", scene:"stream", fish:["ヤマメ","イワナ","ニジマス"] },
-      { id:"river", name:"大きな川", icon:"🌉", description:"流れの中に大物の気配", scene:"river", fish:["ウグイ","ナマズ","元気なコイ"] },
+      { id:"river", name:"大きな川", icon:"🌉", description:"流れの中に大物の気配", scene:"river", fish:["ウグイ","ナマズ","コイ"] },
       { id:"sea", name:"海辺の港", icon:"🌊", description:"潮風の港で海の魚を狙う", scene:"sea", fish:["アジ","サバ","メバル","クロダイ"] }
     ];
     let currentSpot = fishingSpots[0];
@@ -396,7 +396,7 @@
         fishPower = fishMaxPower;
         fishIcon.textContent = caughtFish.icon;
         fightCue.textContent = caughtFish.name + " が掛かった！";
-        fightSubcue.textContent = caughtFish.name === "元気なコイ" ? "強い引きに注意！" : caughtFish.name === "小さなフナ" ? "比較的おとなしい魚だ。" : "素早い動きに注意！";
+        fightSubcue.textContent = caughtFish.name === "コイ" ? "強い引きに注意！" : caughtFish.name === "フナ" ? "比較的おとなしい魚だ。" : "素早い動きに注意！";
         tension = 25;
         fishSurging = false;
         updateTension();
