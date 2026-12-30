@@ -60,6 +60,41 @@
     .scene .sun, .scene .hill, .scene .water, .scene .shore,
     .scene .ripple, .scene .reeds { display: none; }
     .scene .line { z-index: 3; }
+    .scene.splash::after {
+      content:""; position:absolute; z-index:5; left:53%; top:57%;
+      width:34px; height:18px; border:4px solid #e8fbff;
+      border-radius:50%; transform:translate(-50%,-50%) scale(.2);
+      animation: splashBurst .75s ease-out forwards;
+      box-shadow: -24px -18px 0 -7px #e8fbff, 23px -23px 0 -8px #e8fbff,
+                  -34px 8px 0 -8px #e8fbff, 32px 10px 0 -8px #e8fbff;
+      pointer-events:none;
+    }
+    @keyframes splashBurst {
+      0% { opacity:1; transform:translate(-50%,-50%) scale(.2); }
+      70% { opacity:.9; transform:translate(-50%,-50%) scale(3.4); }
+      100% { opacity:0; transform:translate(-50%,-50%) scale(4.2); }
+    }
+    .catch-celebration {
+      display:none; position:fixed; inset:0; z-index:30; padding:20px;
+      align-items:center; justify-content:center; background:#06191dcc;
+      backdrop-filter:blur(5px);
+    }
+    .catch-celebration.visible { display:flex; animation:celebrateFade .25s ease-out; }
+    .catch-card {
+      width:min(390px,100%); padding:22px; text-align:center;
+      border:2px solid #d9c58a; border-radius:20px;
+      background:linear-gradient(150deg,#254d50,#102b35);
+      box-shadow:0 20px 70px #0009;
+    }
+    .catch-card h2 { margin:0; color:#f4df9e; font-size:1.35rem; }
+    .catch-card img { display:block; width:min(260px,85%); height:160px; object-fit:contain;
+      margin:12px auto; filter:drop-shadow(0 8px 8px #0008); animation:catchReveal .55s cubic-bezier(.2,.8,.2,1); }
+    .catch-card strong { display:block; font-size:1.2rem; }
+    .catch-card p { margin:6px 0 16px; color:#c0d9d0; }
+    .catch-card button { width:100%; }
+    @keyframes catchReveal { from { opacity:0; transform:translateY(18px) scale(.72) rotate(-8deg); } to { opacity:1; transform:none; } }
+    @keyframes celebrateFade { from { opacity:0; } to { opacity:1; } }
+
 
     .spot-picker { margin:0 0 14px; padding:12px; border:1px solid #ffffff18; border-radius:12px; background:#102c32; }
     .spot-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:9px; }
@@ -142,7 +177,7 @@
     <header>
       <div>
         <h1>ちいさな釣り場</h1>
-        <p class="sub">Fishing prototype / 013</p>
+        <p class="sub">Fishing prototype / 014</p>
       </div>
       <span class="day" id="spotBadge">里の池</span>
     </header>
@@ -184,6 +219,15 @@
       <p class="fight-note" id="fightNote">魚が暴れたら「竿をためる」、おとなしい時に「巻く！」</p>
     </section>
     <div id="log" aria-live="polite">水面を眺めながら、魚が来るのを待ちましょう。</div>
+    <div class="catch-celebration" id="catchCelebration" role="dialog" aria-modal="true" aria-labelledby="catchTitle">
+      <div class="catch-card">
+        <h2 id="catchTitle">大物を釣り上げた！</h2>
+        <img id="catchImage" src="./assets/fish/funa.png" alt="">
+        <strong id="catchName">フナ</strong>
+        <p id="catchDetails"></p>
+        <button id="catchClose">次の魚を狙う！</button>
+      </div>
+    </div>
     <section class="record" aria-label="釣果図鑑">
       <div class="record-heading"><h2>釣果図鑑</h2><strong id="catchTotal">合計 0匹</strong></div>
       <div class="species-list" id="speciesList"></div>
@@ -217,6 +261,10 @@
     const catchTotal = document.querySelector("#catchTotal");
     const speciesList = document.querySelector("#speciesList");
     const catchHistory = document.querySelector("#catchHistory");
+    const catchCelebration = document.querySelector("#catchCelebration");
+    const catchImage = document.querySelector("#catchImage");
+    const catchName = document.querySelector("#catchName");
+    const catchDetails = document.querySelector("#catchDetails");
     const spotGrid = document.querySelector("#spotGrid");
     const spotBadge = document.querySelector("#spotBadge");
     let timer = null;
@@ -468,6 +516,14 @@
           log.textContent = caughtFish.name + " " + caughtFish.length.toFixed(1) + "cm（" + caughtFish.weight.toFixed(2) + "kg）を釣り上げた！";
           registerCatch(caughtFish);
           float.textContent = "🐟";
+          scene.classList.remove("splash");
+          void scene.offsetWidth;
+          scene.classList.add("splash");
+          catchImage.src = "./assets/fish/" + caughtFish.image;
+          catchImage.alt = caughtFish.name;
+          catchName.textContent = caughtFish.name;
+          catchDetails.textContent = caughtFish.length.toFixed(1) + " cm / " + caughtFish.weight.toFixed(2) + " kg";
+          catchCelebration.classList.add("visible");
           cast.disabled = false;
           reel.disabled = true;
           waitButton.disabled = true;
@@ -489,6 +545,16 @@
       updateTension();
     });
 
+    document.querySelector("#catchClose").addEventListener("click", () => {
+      catchCelebration.classList.remove("visible");
+      scene.classList.remove("splash");
+    });
+    catchCelebration.addEventListener("click", event => {
+      if (event.target === catchCelebration) {
+        catchCelebration.classList.remove("visible");
+        scene.classList.remove("splash");
+      }
+    });
     document.querySelector("#reset").addEventListener("click", resetFishing);
     renderSpots();
     renderCatchRecords();
