@@ -126,6 +126,11 @@
     .catch-card img { display:block; width:min(260px,85%); height:160px; object-fit:contain;
       margin:12px auto; filter:drop-shadow(0 8px 8px #0008); animation:catchReveal .55s cubic-bezier(.2,.8,.2,1); }
     .catch-card strong { display:block; font-size:1.2rem; }
+    .catch-grade { margin:10px 0 4px; color:#f4df9e; font-size:1.65rem; font-weight:900; text-shadow:0 2px 12px #e7c66b55; }
+    .catch-praise { margin:4px 0 10px; color:#e4f4dc; font-weight:750; }
+    .catch-comparison { margin:8px 0 14px; padding:10px; border-radius:10px; background:#ffffff0d; color:#c0d9d0; font-size:.82rem; line-height:1.6; }
+    .catch-badges { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin:8px 0; }
+    .catch-badges span { padding:5px 9px; border-radius:999px; color:#173b35; background:#d9c58a; font-size:.72rem; font-weight:850; }
     .catch-card p { margin:6px 0 16px; color:#c0d9d0; }
     .catch-card button { width:100%; }
     @keyframes catchReveal { from { opacity:0; transform:translateY(18px) scale(.72) rotate(-8deg); } to { opacity:1; transform:none; } }
@@ -213,7 +218,7 @@
     <header>
       <div>
         <h1>ちいさな釣り場</h1>
-        <p class="sub">Fishing prototype / 018</p>
+        <p class="sub">Fishing prototype / 019</p>
       </div>
       <span class="day" id="spotBadge">里の池</span>
     </header>
@@ -261,7 +266,11 @@
         <h2 id="catchTitle">大物を釣り上げた！</h2>
         <img id="catchImage" src="./assets/fish/funa.png" alt="">
         <strong id="catchName">フナ</strong>
+        <div class="catch-grade" id="catchGrade">良型！</div>
+        <p class="catch-praise" id="catchPraise"></p>
         <p id="catchDetails"></p>
+        <div class="catch-badges" id="catchBadges"></div>
+        <div class="catch-comparison" id="catchComparison"></div>
         <button id="catchClose">次の魚を狙う！</button>
       </div>
     </div>
@@ -302,6 +311,10 @@
     const catchImage = document.querySelector("#catchImage");
     const catchName = document.querySelector("#catchName");
     const catchDetails = document.querySelector("#catchDetails");
+    const catchGrade = document.querySelector("#catchGrade");
+    const catchPraise = document.querySelector("#catchPraise");
+    const catchBadges = document.querySelector("#catchBadges");
+    const catchComparison = document.querySelector("#catchComparison");
     const jumpingFish = document.querySelector("#jumpingFish");
     const spotGrid = document.querySelector("#spotGrid");
     const spotBadge = document.querySelector("#spotBadge");
@@ -389,11 +402,29 @@
       }).join("") : '<li class="empty">まだ釣果はありません。最初の一匹を釣りましょう！</li>';
     }
 
+    function evaluateCatch(fish) {
+      const ratio = fish.length / fish.baseLength;
+      let grade, praise;
+      if (ratio < 0.85) { grade = "小ぶり"; praise = "今回は控えめサイズ。でも次の一匹に期待！"; }
+      else if (ratio < 1.15) { grade = "標準サイズ"; praise = "いいですね！ この魚らしいサイズです。"; }
+      else if (ratio < 1.40) { grade = "良型！"; praise = "おっ、なかなかいいサイズ！"; }
+      else if (ratio < 1.75) { grade = "大物！！"; praise = "大物だ！ これは見事な一匹！"; }
+      else if (ratio < 2.20) { grade = "超大物！！！"; praise = "うわっ、これはかなりの大物だ！！"; }
+      else { grade = "規格外！！！！"; praise = "こんなのがいるのか！？ とんでもない大物だ！！"; }
+      const previous = catchRecords.filter(item => item.name === fish.name && Number.isFinite(item.length));
+      const previousBest = previous.reduce((best, item) => !best || item.length > best ? item.length : best, 0);
+      const first = previous.length === 0;
+      const personalBest = fish.length > previousBest;
+      return { ratio, grade, praise, first, personalBest, previousBest };
+    }
+
     function registerCatch(fish) {
+      const evaluation = evaluateCatch(fish);
       catchRecords.push({ name: fish.name, length: fish.length, weight: fish.weight, spot: currentSpot.name, time: Date.now() });
       if (catchRecords.length > 100) catchRecords = catchRecords.slice(-100);
       try { localStorage.setItem(storageKey, JSON.stringify(catchRecords)); } catch (error) {}
       renderCatchRecords();
+      return evaluation;
     }
 
     function updateTension() {
@@ -552,14 +583,28 @@
           state = "idle";
           status.textContent = "釣れました！";
           log.textContent = caughtFish.name + " " + caughtFish.length.toFixed(1) + "cm（" + caughtFish.weight.toFixed(2) + "kg）を釣り上げた！";
-          registerCatch(caughtFish);
+          const evaluation = registerCatch(caughtFish);
           float.textContent = "🐟";
           jumpingFish.src = "./assets/fish/" + caughtFish.image;
           jumpingFish.alt = caughtFish.name;
           catchImage.src = "./assets/fish/" + caughtFish.image;
           catchImage.alt = caughtFish.name;
           catchName.textContent = caughtFish.name;
+          catchGrade.textContent = evaluation.grade;
+          catchPraise.textContent = evaluation.praise;
           catchDetails.textContent = caughtFish.length.toFixed(1) + " cm / " + caughtFish.weight.toFixed(2) + " kg";
+          const badges = [];
+          if (evaluation.first) badges.push("図鑑に初登録！");
+          if (evaluation.personalBest && !evaluation.first) badges.push("自己ベスト更新！");
+          else if (evaluation.first) badges.push("初めての記録！");
+          catchBadges.innerHTML = badges.map(label => "<span>" + label + "</span>").join("");
+          const average = caughtFish.baseLength;
+          const difference = Math.round((evaluation.ratio - 1) * 100);
+          const comparison = difference >= 0 ? "平均より約" + difference + "%大きい！" : "平均より約" + Math.abs(difference) + "%小さめ。";
+          const recordLine = evaluation.previousBest > 0
+            ? "これまでの自己ベスト " + evaluation.previousBest.toFixed(1) + " cm。今回 " + (evaluation.personalBest ? "記録更新です！" : "自己ベストまであと " + (evaluation.previousBest - caughtFish.length).toFixed(1) + " cm！")
+            : "この魚種の最初のサイズ記録です！";
+          catchComparison.innerHTML = "この魚の基準サイズ：約" + average.toFixed(1) + " cm<br>" + comparison + "<br>" + recordLine;
           // Let the fish leap clear the water before showing the catch card.
           setTimeout(() => {
             catchCelebration.classList.add("visible");
