@@ -556,9 +556,6 @@
           float.textContent = "🐟";
           jumpingFish.src = "./assets/fish/" + caughtFish.image;
           jumpingFish.alt = caughtFish.name;
-          scene.classList.remove("splash");
-          void scene.offsetWidth;
-          scene.classList.add("splash");
           catchImage.src = "./assets/fish/" + caughtFish.image;
           catchImage.alt = caughtFish.name;
           catchName.textContent = caughtFish.name;
@@ -572,6 +569,10 @@
           waitButton.disabled = true;
           fightPanel.classList.remove("visible");
           renderSpots();
+          // renderSpots resets scene classes; start the splash and fish leap afterward.
+          scene.classList.remove("splash");
+          void scene.offsetWidth;
+          scene.classList.add("splash");
           reel.textContent = "合わせる！";
         }
       }
