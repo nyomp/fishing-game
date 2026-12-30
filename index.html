@@ -69,7 +69,7 @@
     .meter-fill { width: 0%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #83c98d, #e7d36d, #df795e); transition: width .2s; }
     
     .fight-visual { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 12px; padding: 10px; border-radius: 10px; background: #ffffff0b; }
-    .fish-icon { font-size: 2.5rem; line-height: 1; }
+    .fish-icon { font-size: 2.5rem; line-height: 1; transition: font-size .25s ease; }
     .fight-visual.running { background: #6c302b55; }
     .fight-visual.running .fish-icon { animation: fishRun .25s ease-in-out infinite alternate; }
     .fight-visual.resting { background: #315f4b66; }
@@ -90,7 +90,7 @@
     .species-card .species-icon { display:block; font-size:1.65rem; filter:grayscale(1); opacity:.35; }
     .species-card.found .species-icon { filter:none; opacity:1; }
     .species-card strong { display:block; margin-top:4px; font-size:.75rem; }
-    .species-card small { color:#a8c9bd; font-size:.72rem; }
+    .species-card small { display:block; color:#a8c9bd; font-size:.7rem; line-height:1.45; margin-top:3px; }\n    .best-record { margin-top:12px; padding:10px 12px; border-radius:9px; background:#ffffff0b; }\n    .best-record strong { color:#f1d98c; }\n    .best-record p { margin:4px 0 0; color:#a8c9bd; font-size:.78rem; }\n    .fight-size { color:#f1d98c; font-weight:750; }
     .record h3 { margin:0 0 6px; font-size:.85rem; color:#c0d9d0; }
     #catchHistory { list-style:none; padding:0; margin:0; }
     #catchHistory li { display:flex; justify-content:space-between; gap:8px; padding:7px 2px; border-top:1px solid #ffffff12; font-size:.8rem; }
@@ -106,7 +106,7 @@
     <header>
       <div>
         <h1>ちいさな釣り場</h1>
-        <p class="sub">Fishing prototype / 009</p>
+        <p class="sub">Fishing prototype / 010</p>
       </div>
       <span class="day">朝の池</span>
     </header>
@@ -135,7 +135,7 @@
         <span class="fish-icon" id="fishIcon">🐟</span>
         <div><strong id="fightCue">魚がおとなしい！</strong><small id="fightSubcue">今が巻き上げるチャンス</small></div>
       </div>
-      <div class="meter-label"><span>魚の体力</span><strong id="fishPower">100%</strong></div>
+      <div class="fight-size" id="fightSize">体長 -- cm / 重量 -- kg</div>\n      <div class="meter-label"><span>魚の体力</span><strong id="fishPower">100%</strong></div>
       <div class="meter"><div class="meter-fill" id="fishMeter"></div></div>
       
       <div class="tension-label"><span>糸の張り具合</span><strong id="tensionValue">25%</strong></div>
@@ -146,7 +146,7 @@
     <section class="record" aria-label="釣果図鑑">
       <div class="record-heading"><h2>釣果図鑑</h2><strong id="catchTotal">合計 0匹</strong></div>
       <div class="species-list" id="speciesList"></div>
-      <h3>最近の釣果</h3>
+      <div class="best-record" id="bestRecord"></div>\n      <h3 style="margin-top:14px">最近の釣果</h3>
       <ul id="catchHistory"><li class="empty">まだ釣果はありません。最初の一匹を釣りましょう！</li></ul>
       <p class="record-note">釣果はこのブラウザに保存されます。</p>
     </section>
@@ -163,7 +163,7 @@
     const fightPanel = document.querySelector("#fightPanel");
     const fishMeter = document.querySelector("#fishMeter");
     const fishPowerLabel = document.querySelector("#fishPower");
-    const fishIcon = document.querySelector("#fishIcon");
+    const fishIcon = document.querySelector("#fishIcon");\n    const fightSize = document.querySelector("#fightSize");\n    const bestRecord = document.querySelector("#bestRecord");
     const fightNote = document.querySelector("#fightNote");
     const fightVisual = document.querySelector("#fightVisual");
     const fightCue = document.querySelector("#fightCue");
@@ -199,16 +199,28 @@
 
     function renderCatchRecords() {
       catchTotal.textContent = "合計 " + catchRecords.length + "匹";
+      const measured = catchRecords.filter(item => Number.isFinite(item.length) && Number.isFinite(item.weight));
+      const overallBest = measured.reduce((best, item) => !best || item.length > best.length ? item : best, null);
+      bestRecord.innerHTML = overallBest
+        ? '<strong>🏆 自己ベスト（最大サイズ）</strong><p>' + overallBest.name + ' ・ ' + overallBest.length.toFixed(1) + ' cm / ' + overallBest.weight.toFixed(2) + ' kg</p>'
+        : '<strong>🏆 自己ベスト</strong><p>サイズ記録はまだありません。次の一匹を釣り上げましょう！</p>';
       speciesList.innerHTML = fishCatalog.map(fish => {
-        const count = catchRecords.filter(item => item.name === fish.name).length;
-        return '<div class="species-card ' + (count ? "found" : "") + '"><span class="species-icon">' + fish.icon + '</span><strong>' + fish.name + '</strong><small>' + (count ? count + "匹" : "未発見") + '</small></div>';
+        const records = catchRecords.filter(item => item.name === fish.name);
+        const best = records.filter(item => Number.isFinite(item.length)).reduce((top, item) => !top || item.length > top.length ? item : top, null);
+        const detail = records.length
+          ? records.length + "匹" + (best ? "<br>最大 " + best.length.toFixed(1) + " cm" : "")
+          : "未発見";
+        return '<div class="species-card ' + (records.length ? "found" : "") + '"><span class="species-icon">' + fish.icon + '</span><strong>' + fish.name + '</strong><small>' + detail + '</small></div>';
       }).join("");
       const recent = catchRecords.slice(-5).reverse();
       catchHistory.innerHTML = recent.length ? recent.map(item => {
         const fish = fishCatalog.find(f => f.name === item.name);
         const date = new Date(item.time);
         const stamp = (date.getMonth() + 1) + "/" + date.getDate() + " " + String(date.getHours()).padStart(2,"0") + ":" + String(date.getMinutes()).padStart(2,"0");
-        return "<li><span>" + fish.icon + " " + fish.name + "</span><time>" + stamp + "</time></li>";
+        const size = Number.isFinite(item.length) && Number.isFinite(item.weight)
+          ? item.length.toFixed(1) + " cm / " + item.weight.toFixed(2) + " kg"
+          : "サイズ記録なし";
+        return "<li><span>" + fish.icon + " " + fish.name + "<br><small>" + size + "</small></span><time>" + stamp + "</time></li>";
       }).join("") : '<li class="empty">まだ釣果はありません。最初の一匹を釣りましょう！</li>';
     }
 
