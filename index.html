@@ -224,7 +224,7 @@
     <header>
       <div>
         <h1>ちいさな釣り場</h1>
-        <p class="sub">Fishing prototype / 019</p>
+        <p class="sub">Fishing prototype / 021</p>
       </div>
       <span class="day" id="spotBadge">里の池</span>
     </header>
@@ -372,7 +372,7 @@
     let money = Number.isFinite(savedEconomy.money) ? savedEconomy.money : 500;
     let gearLevels = { rod:0, reel:0, line:0, ...(savedEconomy.gearLevels || {}) };
     const gear = [
-      { id:"rod", name:"しなやかな釣り竿", max:3, costs:[400,900,1800], effect:level => "魚の引きを " + (level*10) + "%軽減", description:"竿のしなりで魚の強い引きを受け流す。" },
+      { id:"rod", name:"しなやかな釣り竿", max:3, costs:[400,900,1800], effect:level => "魚の引きを " + (level*10) + "%軽減・大物遭遇率アップ", description:"竿のしなりで魚の強い引きを受け流し、大物を狙いやすくする。" },
       { id:"reel", name:"高性能リール", max:3, costs:[300,700,1400], effect:level => "巻き上げ時のテンション増加 −" + (level*2), description:"巻き上げ時に糸へかかる負担を減らす。" },
       { id:"line", name:"強化釣り糸", max:3, costs:[350,800,1600], effect:level => "暴れた時の引きを " + (level*8) + "%軽減", description:"魚が暴れた時の強い引きを受け止める。" }
     ];
@@ -597,7 +597,23 @@
         fightPanel.classList.add("visible");
         const availableFish = fishCatalog.filter(fish => currentSpot.fish.includes(fish.name));
         const species = availableFish[Math.floor(Math.random() * availableFish.length)];
-        const sizeRatio = 0.75 + Math.random() * 0.50;
+        // Ver.021: size tiers are now reachable; rod upgrades slightly improve big-fish odds.
+        const sizeTiers = [
+          { weight:15, min:0.70, max:0.85 },
+          { weight:55 - (gearLevels.rod || 0) * 1.5, min:0.85, max:1.15 },
+          { weight:20, min:1.15, max:1.40 },
+          { weight:8 + (gearLevels.rod || 0) * 1.0, min:1.40, max:1.75 },
+          { weight:1.8 + (gearLevels.rod || 0) * 0.4, min:1.75, max:2.20 },
+          { weight:0.2 + (gearLevels.rod || 0) * 0.1, min:2.20, max:2.60 }
+        ];
+        const sizeRoll = Math.random() * sizeTiers.reduce((sum, tier) => sum + tier.weight, 0);
+        let sizeCursor = 0;
+        let selectedTier = sizeTiers[sizeTiers.length - 1];
+        for (const tier of sizeTiers) {
+          sizeCursor += tier.weight;
+          if (sizeRoll < sizeCursor) { selectedTier = tier; break; }
+        }
+        const sizeRatio = selectedTier.min + Math.random() * (selectedTier.max - selectedTier.min);
         const length = Math.round(species.baseLength * sizeRatio * 10) / 10;
         const actualRatio = length / species.baseLength;
         caughtFish = {
