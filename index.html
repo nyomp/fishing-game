@@ -63,6 +63,18 @@
     .meter-label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 7px; color: #c0d9d0; font-size: .82rem; }
     .meter { height: 13px; overflow: hidden; border-radius: 99px; background: #ffffff20; }
     .meter-fill { width: 0%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #83c98d, #e7d36d, #df795e); transition: width .2s; }
+    
+    .fight-visual { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 12px; padding: 10px; border-radius: 10px; background: #ffffff0b; }
+    .fish-icon { font-size: 2.5rem; line-height: 1; }
+    .fight-visual.running { background: #6c302b55; }
+    .fight-visual.running .fish-icon { animation: fishRun .25s ease-in-out infinite alternate; }
+    .fight-visual.resting { background: #315f4b66; }
+    @keyframes fishRun { from { transform: translateX(-7px) rotate(-8deg); } to { transform: translateX(7px) rotate(8deg); } }
+    .fight-visual strong { display: block; font-size: .95rem; }
+    .fight-visual small { color: #c0d9d0; }
+    .tension-label { display:flex; justify-content:space-between; margin: 12px 0 6px; font-size:.8rem; color:#c0d9d0; }
+    .tension-meter { height: 16px; border-radius:99px; overflow:hidden; background:#ffffff20; }
+    .tension-fill { height:100%; width:25%; background:#77c98b; border-radius:inherit; transition:width .2s, background .2s; }
     .fight-note { margin: 8px 0 0; text-align: center; color: #c0d9d0; font-size: .82rem; }
     #log { margin-top: 17px; padding: 12px 14px; border: 1px solid #ffffff14; border-radius: 10px; background: #102c32; color: #c0d9d0; min-height: 48px; text-align: center; }
     footer { margin-top: 14px; text-align: center; color: #91b2a8; font-size: .76rem; }
@@ -75,7 +87,7 @@
     <header>
       <div>
         <h1>ちいさな釣り場</h1>
-        <p class="sub">Fishing prototype / 004</p>
+        <p class="sub">Fishing prototype / 005</p>
       </div>
       <span class="day">朝の池</span>
     </header>
@@ -99,9 +111,17 @@
       <button id="reset">最初から</button>
     </div>
     <section class="fight" id="fightPanel" aria-live="polite">
+      
+      <div class="fight-visual resting" id="fightVisual">
+        <span class="fish-icon" id="fishIcon">🐟</span>
+        <div><strong id="fightCue">魚がおとなしい！</strong><small id="fightSubcue">今が巻き上げるチャンス</small></div>
+      </div>
       <div class="meter-label"><span>魚の体力</span><strong id="fishPower">100%</strong></div>
       <div class="meter"><div class="meter-fill" id="fishMeter"></div></div>
-      <p class="fight-note" id="fightNote">魚の動きを見ながら慎重に！</p>
+      
+      <div class="tension-label"><span>糸の張り具合</span><strong id="tensionValue">25%</strong></div>
+      <div class="tension-meter"><div class="tension-fill" id="tensionMeter"></div></div>
+      <p class="fight-note" id="fightNote">魚が暴れたら「竿をためる」、おとなしい時に「巻く！」</p>
     </section>
     <div id="log" aria-live="polite">水面を眺めながら、魚が来るのを待ちましょう。</div>
     <footer>小さな釣り場へようこそ。</footer>
@@ -118,6 +138,11 @@
     const fishMeter = document.querySelector("#fishMeter");
     const fishPowerLabel = document.querySelector("#fishPower");
     const fightNote = document.querySelector("#fightNote");
+    const fightVisual = document.querySelector("#fightVisual");
+    const fightCue = document.querySelector("#fightCue");
+    const fightSubcue = document.querySelector("#fightSubcue");
+    const tensionMeter = document.querySelector("#tensionMeter");
+    const tensionValue = document.querySelector("#tensionValue");
     let timer = null;
     let biteTimer = null;
     let fightTimer = null;
@@ -125,6 +150,20 @@
     let tension = 25;
     let fishSurging = false;
     let state = "idle";
+
+    function updateTension() {
+      tensionValue.textContent = Math.round(tension) + "%";
+      tensionMeter.style.width = tension + "%";
+      tensionMeter.style.background = tension >= 70 ? "#e66b5d" : tension >= 45 ? "#e5c65e" : "#77c98b";
+    }
+
+    function showFishMood() {
+      fightVisual.className = "fight-visual " + (fishSurging ? "running" : "resting");
+      fightCue.textContent = fishSurging ? "魚が暴れている！" : "魚がおとなしい！";
+      fightSubcue.textContent = fishSurging ? "今は巻かずに竿をためよう" : "今が巻き上げるチャンス";
+      reel.disabled = fishSurging;
+      waitButton.disabled = !fishSurging;
+    }
 
     function resetFishing() {
       clearTimeout(timer);
@@ -144,6 +183,7 @@
       fightPanel.classList.remove("visible");
       fishPower = 100;
       tension = 25;
+      updateTension();
     }
 
     cast.addEventListener("click", () => {
@@ -194,6 +234,9 @@
         fightPanel.classList.add("visible");
         fishPower = 100;
         tension = 25;
+        fishSurging = false;
+        updateTension();
+        showFishMood();
         fishPowerLabel.textContent = "100%";
         fishMeter.style.width = "100%";
         fightNote.textContent = "魚が走っていない時に巻きましょう。";
@@ -201,7 +244,9 @@
           fishSurging = Math.random() < 0.42;
           tension += fishSurging ? 13 + Math.random() * 9 : -5;
           tension = Math.max(0, Math.min(100, tension));
-          fightNote.textContent = fishSurging ? "魚が強く引いている！ 今は無理に巻かないで！" : "魚の引きが弱まった。今がチャンス！";
+          showFishMood();
+          updateTension();
+          fightNote.textContent = fishSurging ? "赤い表示の間は竿をためよう！" : "緑の表示の間に巻こう！";
           if (tension >= 95) {
             clearInterval(fightTimer);
             state = "idle";
@@ -215,14 +260,11 @@
           }
         }, 700);
       } else if (state === "hooked") {
-        if (fishSurging) {
-          tension = Math.min(100, tension + 22);
-          fightNote.textContent = "魚が走っている！ 巻くと糸が危ない！";
-        } else {
-          fishPower = Math.max(0, fishPower - 18);
-          tension = Math.min(100, tension + 12);
-          fightNote.textContent = "うまく巻けた！ 魚の体力が減った！";
-        }
+        if (fishSurging) return;
+        fishPower = Math.max(0, fishPower - 18);
+        tension = Math.min(100, tension + 12);
+        fightNote.textContent = "うまく巻けた！ 魚の体力が減った！";
+        updateTension();
         fishPowerLabel.textContent = Math.round(fishPower) + "%";
         fishMeter.style.width = fishPower + "%";
         if (tension >= 95) {
@@ -253,8 +295,10 @@
 
     waitButton.addEventListener("click", () => {
       if (state !== "hooked") return;
+      if (!fishSurging) return;
       tension = Math.max(0, tension - 28);
-      fightNote.textContent = "竿をためて、魚の引きをいなした。";
+      fightNote.textContent = "いい判断！ 糸の張りがゆるんだ。";
+      updateTension();
     });
 
     document.querySelector("#reset").addEventListener("click", resetFishing);
