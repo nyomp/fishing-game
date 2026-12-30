@@ -41,6 +41,23 @@
     .bobber { position: absolute; z-index: 3; left: 53%; top: 53%; font-size: 2rem; transform: translate(-50%, -50%); filter: drop-shadow(0 3px 3px #082a35aa); animation: bob 2.2s ease-in-out infinite; }
     .line { position: absolute; z-index: 3; left: 53%; top: 28%; width: 1px; height: 27%; background: #e5eee1aa; transform: rotate(5deg); transform-origin: top; }
     .reeds { position: absolute; z-index: 4; bottom: 16%; left: 5%; color: #a9b878; font-size: 2rem; text-shadow: 18px 8px #718b5c, 34px -3px #9eb475; }
+    .scene.stream { background: linear-gradient(to bottom, #c8d7c0 0%, #6d9c80 25%, #438b83 36%, #2b777a 37%, #174b59 100%); }
+    .scene.stream .hill { background:#456b55; }
+    .scene.river { background: linear-gradient(to bottom, #e7c28e 0%, #a8c6a0 22%, #6b9a8b 36%, #397b83 37%, #164c62 100%); }
+    .scene.river .hill { background:#58765c; }
+    .scene.sea { background: linear-gradient(to bottom, #e8b98a 0%, #b4c9a0 20%, #5d9b9b 36%, #287b91 37%, #123e62 100%); }
+    .scene.sea .hill { background:#547b69; }
+    .spot-picker { margin:0 0 14px; padding:12px; border:1px solid #ffffff18; border-radius:12px; background:#102c32; }
+    .spot-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:9px; }
+    .spot-heading strong { font-size:.92rem; }
+    .spot-heading small { color:#91b2a8; font-size:.7rem; }
+    .spot-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .spot-button { min-height:68px; padding:9px; display:flex; align-items:center; gap:9px; text-align:left; color:#e5f2e9; background:#ffffff0b; border:1px solid #ffffff18; }
+    .spot-button .spot-icon { font-size:1.7rem; }
+    .spot-button strong { display:block; font-size:.82rem; }
+    .spot-button small { display:block; margin-top:2px; color:#a8c9bd; font-size:.68rem; font-weight:500; }
+    .spot-button.selected { border:2px solid #c6e4c9; background:#477b6255; }
+    .spot-button:disabled { opacity:.65; }
     .scene.waiting .bobber { animation-duration: .8s; }
     .scene.nibble .bobber { animation: nibble .22s ease-in-out infinite alternate; }
     .scene.bite .bobber { animation: dip .22s ease-in-out infinite alternate; }
@@ -110,10 +127,14 @@
     <header>
       <div>
         <h1>ちいさな釣り場</h1>
-        <p class="sub">Fishing prototype / 010</p>
+        <p class="sub">Fishing prototype / 011</p>
       </div>
-      <span class="day">朝の池</span>
+      <span class="day" id="spotBadge">里の池</span>
     </header>
+    <section class="spot-picker" aria-label="釣り場マップ">
+      <div class="spot-heading"><strong>釣り場マップ</strong><small>場所を選んで釣りをしよう</small></div>
+      <div class="spot-grid" id="spotGrid"></div>
+    </section>
     <section class="scene" id="scene" aria-label="朝の池の釣り場">
       <div class="sun"></div>
       <div class="hill back"></div>
@@ -181,6 +202,8 @@
     const catchTotal = document.querySelector("#catchTotal");
     const speciesList = document.querySelector("#speciesList");
     const catchHistory = document.querySelector("#catchHistory");
+    const spotGrid = document.querySelector("#spotGrid");
+    const spotBadge = document.querySelector("#spotBadge");
     let timer = null;
     let biteTimer = null;
     let fightTimer = null;
@@ -193,10 +216,43 @@
     const fishCatalog = [
       { name: "小さなフナ", icon: "🐟", baseLength: 20, baseWeight: 0.25, power: 72, surge: 0.30, pull: 11, recovery: 6 },
       { name: "元気なコイ", icon: "🐠", baseLength: 50, baseWeight: 2.5, power: 135, surge: 0.52, pull: 20, recovery: 3 },
-      { name: "ブルーギル", icon: "🐡", baseLength: 15, baseWeight: 0.12, power: 92, surge: 0.40, pull: 15, recovery: 5 }
+      { name: "ブルーギル", icon: "🐡", baseLength: 15, baseWeight: 0.12, power: 92, surge: 0.40, pull: 15, recovery: 5 },
+      { name: "ヤマメ", icon: "🐟", baseLength: 25, baseWeight: 0.35, power: 100, surge: 0.43, pull: 15, recovery: 5 },
+      { name: "イワナ", icon: "🐟", baseLength: 28, baseWeight: 0.45, power: 112, surge: 0.46, pull: 17, recovery: 4 },
+      { name: "ニジマス", icon: "🐠", baseLength: 35, baseWeight: 0.8, power: 120, surge: 0.48, pull: 18, recovery: 4 },
+      { name: "ウグイ", icon: "🐟", baseLength: 22, baseWeight: 0.3, power: 82, surge: 0.34, pull: 12, recovery: 6 },
+      { name: "ナマズ", icon: "🐟", baseLength: 55, baseWeight: 1.8, power: 128, surge: 0.49, pull: 19, recovery: 3 },
+      { name: "アジ", icon: "🐟", baseLength: 22, baseWeight: 0.18, power: 78, surge: 0.38, pull: 12, recovery: 6 },
+      { name: "サバ", icon: "🐟", baseLength: 30, baseWeight: 0.45, power: 105, surge: 0.52, pull: 17, recovery: 4 },
+      { name: "メバル", icon: "🐟", baseLength: 24, baseWeight: 0.28, power: 88, surge: 0.35, pull: 13, recovery: 6 },
+      { name: "クロダイ", icon: "🐠", baseLength: 40, baseWeight: 1.2, power: 145, surge: 0.54, pull: 21, recovery: 3 }
     ];
+    const fishingSpots = [
+      { id:"pond", name:"里の池", icon:"🏞️", description:"身近な魚が集まる静かな池", scene:"pond", fish:["小さなフナ","元気なコイ","ブルーギル"] },
+      { id:"stream", name:"山の渓流", icon:"🌲", description:"冷たい流れに渓流魚が棲む", scene:"stream", fish:["ヤマメ","イワナ","ニジマス"] },
+      { id:"river", name:"大きな川", icon:"🌉", description:"流れの中に大物の気配", scene:"river", fish:["ウグイ","ナマズ","元気なコイ"] },
+      { id:"sea", name:"海辺の港", icon:"🌊", description:"潮風の港で海の魚を狙う", scene:"sea", fish:["アジ","サバ","メバル","クロダイ"] }
+    ];
+    let currentSpot = fishingSpots[0];
     const storageKey = "tinyFishingCatchHistoryV1";
     let catchRecords = loadCatchRecords();
+
+    function renderSpots() {
+      spotGrid.innerHTML = fishingSpots.map(spot =>
+        '<button class="spot-button ' + (spot.id === currentSpot.id ? "selected" : "") + '" data-spot="' + spot.id + '"' + (state !== "idle" ? " disabled" : "") + '><span class="spot-icon">' + spot.icon + '</span><span><strong>' + spot.name + '</strong><small>' + spot.description + '</small></span></button>'
+      ).join("");
+      spotBadge.textContent = currentSpot.name;
+      scene.className = "scene " + currentSpot.scene;
+    }
+
+    spotGrid.addEventListener("click", event => {
+      const button = event.target.closest("[data-spot]");
+      if (!button || state !== "idle") return;
+      currentSpot = fishingSpots.find(spot => spot.id === button.dataset.spot) || fishingSpots[0];
+      renderSpots();
+      status.textContent = currentSpot.name + "に到着しました。";
+      log.textContent = "ここでは " + currentSpot.fish.join("・") + " などが釣れます。";
+    });
 
     function loadCatchRecords() {
       try {
@@ -228,15 +284,16 @@
         const size = Number.isFinite(item.length) && Number.isFinite(item.weight)
           ? item.length.toFixed(1) + " cm / " + item.weight.toFixed(2) + " kg"
           : "サイズ記録なし";
-        return "<li><span>" + fish.icon + " " + fish.name + "<br><small>" + size + "</small></span><time>" + stamp + "</time></li>";
+        return "<li><span>" + fish.icon + " " + fish.name + "<br><small>" + size + (item.spot ? " ・ " + item.spot : "") + "</small></span><time>" + stamp + "</time></li>";
       }).join("") : '<li class="empty">まだ釣果はありません。最初の一匹を釣りましょう！</li>';
     }
 
     function registerCatch(fish) {
-      catchRecords.push({ name: fish.name, length: fish.length, weight: fish.weight, time: Date.now() });
+      catchRecords.push({ name: fish.name, length: fish.length, weight: fish.weight, spot: currentSpot.name, time: Date.now() });
       if (catchRecords.length > 100) catchRecords = catchRecords.slice(-100);
       try { localStorage.setItem(storageKey, JSON.stringify(catchRecords)); } catch (error) {}
-      renderCatchRecords();
+      renderSpots();
+    renderCatchRecords();
     }
 
     function updateTension() {
@@ -262,7 +319,7 @@
       status.textContent = "池のほとりに到着しました。";
       log.textContent = "水面を眺めながら、魚が来るのを待ちましょう。";
       float.textContent = "🎣";
-      scene.className = "scene";
+      scene.className = "scene " + currentSpot.scene;
       cast.disabled = false;
       reel.disabled = true;
       reel.textContent = "合わせる！";
@@ -276,6 +333,7 @@
     cast.addEventListener("click", () => {
       if (state !== "idle") return;
       state = "waiting";
+      renderSpots();
       cast.disabled = true;
       status.textContent = "……魚が来るのを待っています。";
       log.textContent = "水面に小さな波紋が広がっています。";
@@ -302,6 +360,7 @@
             float.textContent = "🎣";
             scene.className = "scene";
             cast.disabled = false;
+            renderSpots();
             reel.disabled = true;
           }, 1500);
         }, 900 + Math.random() * 700);
@@ -320,7 +379,8 @@
         reel.disabled = false;
         waitButton.disabled = false;
         fightPanel.classList.add("visible");
-        const species = fishCatalog[Math.floor(Math.random() * fishCatalog.length)];
+        const availableFish = fishCatalog.filter(fish => currentSpot.fish.includes(fish.name));
+        const species = availableFish[Math.floor(Math.random() * availableFish.length)];
         const sizeRatio = 0.75 + Math.random() * 0.50;
         const length = Math.round(species.baseLength * sizeRatio * 10) / 10;
         const actualRatio = length / species.baseLength;
@@ -379,6 +439,7 @@
           log.textContent = "強く引いている時に巻きすぎました。";
           float.textContent = "🎣";
           cast.disabled = false;
+          renderSpots();
           reel.disabled = true;
           waitButton.disabled = true;
           fightPanel.classList.remove("visible");
