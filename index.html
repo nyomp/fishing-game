@@ -374,7 +374,7 @@
     const gear = [
       { id:"rod", name:"しなやかな釣り竿", max:3, costs:[400,900,1800], effect:level => "魚の引きを " + (level*10) + "%軽減", description:"竿のしなりで魚の強い引きを受け流す。" },
       { id:"reel", name:"高性能リール", max:3, costs:[300,700,1400], effect:level => "巻き上げ時のテンション増加 −" + (level*2), description:"巻き上げ時に糸へかかる負担を減らす。" },
-      { id:"line", name:"強化釣り糸", max:3, costs:[350,800,1600], effect:level => "糸切れ限界 " + (95+level*10) + "%", description:"より高いテンションまで耐えられる。" }
+      { id:"line", name:"強化釣り糸", max:3, costs:[350,800,1600], effect:level => "暴れた時の引きを " + (level*8) + "%軽減", description:"魚が暴れた時の強い引きを受け止める。" }
     ];
     function saveEconomy() {
       try { localStorage.setItem(economyKey, JSON.stringify({ money, gearLevels })); } catch (error) {}
@@ -507,6 +507,7 @@
       if (catchRecords.length > 100) catchRecords = catchRecords.slice(-100);
       try { localStorage.setItem(storageKey, JSON.stringify(catchRecords)); } catch (error) {}
       renderCatchRecords();
+      renderShop();
       return evaluation;
     }
 
@@ -604,7 +605,7 @@
           length,
           weight: species.baseWeight * Math.pow(actualRatio, 3),
           power: Math.round(species.power * Math.pow(actualRatio, 2.5)),
-          pull: species.pull * Math.pow(actualRatio, 1.8) * (1 - (gearLevels.rod || 0) * 0.10),
+          pull: species.pull * Math.pow(actualRatio, 1.8) * (1 - (gearLevels.rod || 0) * 0.10) * (1 - (gearLevels.line || 0) * 0.08),
           surge: Math.max(0.15, Math.min(0.75, species.surge * Math.pow(actualRatio, 0.45)))
         };
         fishMaxPower = caughtFish.power;
@@ -627,7 +628,7 @@
           showFishMood();
           updateTension();
           fightNote.textContent = fishSurging ? "赤い表示の間は竿をためよう！" : "緑の表示の間に巻こう！";
-          if (tension >= 95 + (gearLevels.line || 0) * 10) {
+          if (tension >= 95) {
             clearInterval(fightTimer);
             state = "idle";
             status.textContent = "プツン！ 糸が切れてしまった……";
@@ -649,7 +650,7 @@
         updateTension();
         fishPowerLabel.textContent = remaining + "%";
         fishMeter.style.width = remaining + "%";
-        if (tension >= 95 + (gearLevels.line || 0) * 10) {
+        if (tension >= 95) {
           clearInterval(fightTimer);
           state = "idle";
           status.textContent = "プツン！ 糸が切れてしまった……";
