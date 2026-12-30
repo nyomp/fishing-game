@@ -516,9 +516,6 @@
           log.textContent = caughtFish.name + " " + caughtFish.length.toFixed(1) + "cm（" + caughtFish.weight.toFixed(2) + "kg）を釣り上げた！";
           registerCatch(caughtFish);
           float.textContent = "🐟";
-          scene.classList.remove("splash");
-          void scene.offsetWidth;
-          scene.classList.add("splash");
           catchImage.src = "./assets/fish/" + caughtFish.image;
           catchImage.alt = caughtFish.name;
           catchName.textContent = caughtFish.name;
@@ -532,6 +529,10 @@
           waitButton.disabled = true;
           fightPanel.classList.remove("visible");
           renderSpots();
+          // renderSpots resets scene classes, so trigger the splash after it runs.
+          scene.classList.remove("splash");
+          void scene.offsetWidth;
+          scene.classList.add("splash");
           reel.textContent = "合わせる！";
         }
       }
