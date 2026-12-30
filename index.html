@@ -51,11 +51,15 @@
     .status { min-height: 2.8em; margin: 17px 0 12px; text-align: center; font-size: 1.05rem; font-weight: 650; }
     .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
     button {
-      min-height: 46px; border: 0; border-radius: 11px; padding: 11px 18px;
+      min-height: 54px; border: 0; border-radius: 12px; padding: 12px 20px;
       color: #143238; background: #c6e4c9; font: inherit; font-weight: 750;
       cursor: pointer; touch-action: manipulation;
     }
-    button:active:not(:disabled) { transform: translateY(1px); filter: brightness(.94); }
+    button:active:not(:disabled) { transform: scale(.97); filter: brightness(.88); }
+    #reel, #wait { min-height: 60px; font-size: 1.05rem; flex: 1 1 42%; }
+    #reel { background: #c6e4c9; }
+    #wait { color: #fff4d6; background: #a66a3f; }
+    #reel:disabled, #wait:disabled { opacity: .42; }
     button:disabled { opacity: .42; cursor: default; }
     #reset { color: #e1eee8; background: #42676a; }
     .fight { display: none; margin-top: 14px; padding: 12px; border-radius: 10px; background: #102c32; }
@@ -87,7 +91,7 @@
     <header>
       <div>
         <h1>ちいさな釣り場</h1>
-        <p class="sub">Fishing prototype / 005</p>
+        <p class="sub">Fishing prototype / 006</p>
       </div>
       <span class="day">朝の池</span>
     </header>
@@ -161,8 +165,7 @@
       fightVisual.className = "fight-visual " + (fishSurging ? "running" : "resting");
       fightCue.textContent = fishSurging ? "魚が暴れている！" : "魚がおとなしい！";
       fightSubcue.textContent = fishSurging ? "今は巻かずに竿をためよう" : "今が巻き上げるチャンス";
-      reel.disabled = fishSurging;
-      waitButton.disabled = !fishSurging;
+      // Keep both fight controls available; the player can tap freely on mobile.
     }
 
     function resetFishing() {
@@ -230,6 +233,7 @@
         float.textContent = "🐟";
         scene.className = "scene";
         reel.textContent = "巻く！";
+        reel.disabled = false;
         waitButton.disabled = false;
         fightPanel.classList.add("visible");
         fishPower = 100;
@@ -295,7 +299,10 @@
 
     waitButton.addEventListener("click", () => {
       if (state !== "hooked") return;
-      if (!fishSurging) return;
+      if (!fishSurging) {
+        fightNote.textContent = "今は魚がおとなしい。巻き上げるチャンス！";
+        return;
+      }
       tension = Math.max(0, tension - 28);
       fightNote.textContent = "いい判断！ 糸の張りがゆるんだ。";
       updateTension();
