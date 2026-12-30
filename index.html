@@ -58,6 +58,12 @@
     button:active:not(:disabled) { transform: translateY(1px); filter: brightness(.94); }
     button:disabled { opacity: .42; cursor: default; }
     #reset { color: #e1eee8; background: #42676a; }
+    .fight { display: none; margin-top: 14px; padding: 12px; border-radius: 10px; background: #102c32; }
+    .fight.visible { display: block; }
+    .meter-label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 7px; color: #c0d9d0; font-size: .82rem; }
+    .meter { height: 13px; overflow: hidden; border-radius: 99px; background: #ffffff20; }
+    .meter-fill { width: 0%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #83c98d, #e7d36d, #df795e); transition: width .2s; }
+    .fight-note { margin: 8px 0 0; text-align: center; color: #c0d9d0; font-size: .82rem; }
     #log { margin-top: 17px; padding: 12px 14px; border: 1px solid #ffffff14; border-radius: 10px; background: #102c32; color: #c0d9d0; min-height: 48px; text-align: center; }
     footer { margin-top: 14px; text-align: center; color: #91b2a8; font-size: .76rem; }
     @media (max-width: 420px) { body { padding: 10px; } main { padding: 14px; } .actions button { flex: 1 1 42%; padding-inline: 10px; } }
@@ -69,7 +75,7 @@
     <header>
       <div>
         <h1>ちいさな釣り場</h1>
-        <p class="sub">Fishing prototype / 003</p>
+        <p class="sub">Fishing prototype / 004</p>
       </div>
       <span class="day">朝の池</span>
     </header>
@@ -89,8 +95,14 @@
     <div class="actions">
       <button id="cast">仕掛けを投げる</button>
       <button id="reel" disabled>合わせる！</button>
+      <button id="wait" disabled>竿をためる</button>
       <button id="reset">最初から</button>
     </div>
+    <section class="fight" id="fightPanel" aria-live="polite">
+      <div class="meter-label"><span>魚の体力</span><strong id="fishPower">100%</strong></div>
+      <div class="meter"><div class="meter-fill" id="fishMeter"></div></div>
+      <p class="fight-note" id="fightNote">魚の動きを見ながら慎重に！</p>
+    </section>
     <div id="log" aria-live="polite">水面を眺めながら、魚が来るのを待ちましょう。</div>
     <footer>小さな釣り場へようこそ。</footer>
   </main>
@@ -101,13 +113,23 @@
     const reel = document.querySelector("#reel");
     const float = document.querySelector("#float");
     const scene = document.querySelector("#scene");
+    const waitButton = document.querySelector("#wait");
+    const fightPanel = document.querySelector("#fightPanel");
+    const fishMeter = document.querySelector("#fishMeter");
+    const fishPowerLabel = document.querySelector("#fishPower");
+    const fightNote = document.querySelector("#fightNote");
     let timer = null;
     let biteTimer = null;
+    let fightTimer = null;
+    let fishPower = 100;
+    let tension = 25;
+    let fishSurging = false;
     let state = "idle";
 
     function resetFishing() {
       clearTimeout(timer);
       clearTimeout(biteTimer);
+      clearInterval(fightTimer);
       timer = null;
       biteTimer = null;
       state = "idle";
@@ -118,6 +140,10 @@
       cast.disabled = false;
       reel.disabled = true;
       reel.textContent = "合わせる！";
+      waitButton.disabled = true;
+      fightPanel.classList.remove("visible");
+      fishPower = 100;
+      tension = 25;
     }
 
     cast.addEventListener("click", () => {
@@ -160,20 +186,75 @@
         clearTimeout(biteTimer);
         state = "hooked";
         status.textContent = "魚が掛かった！";
-        log.textContent = "フッキング成功！ 今度はリールを巻きましょう。";
+        log.textContent = "フッキング成功！ 魚とのファイト開始です！";
         float.textContent = "🐟";
         scene.className = "scene";
-        reel.textContent = "巻き上げる！";
+        reel.textContent = "巻く！";
+        waitButton.disabled = false;
+        fightPanel.classList.add("visible");
+        fishPower = 100;
+        tension = 25;
+        fishPowerLabel.textContent = "100%";
+        fishMeter.style.width = "100%";
+        fightNote.textContent = "魚が走っていない時に巻きましょう。";
+        fightTimer = setInterval(() => {
+          fishSurging = Math.random() < 0.42;
+          tension += fishSurging ? 13 + Math.random() * 9 : -5;
+          tension = Math.max(0, Math.min(100, tension));
+          fightNote.textContent = fishSurging ? "魚が強く引いている！ 今は無理に巻かないで！" : "魚の引きが弱まった。今がチャンス！";
+          if (tension >= 95) {
+            clearInterval(fightTimer);
+            state = "idle";
+            status.textContent = "プツン！ 糸が切れてしまった……";
+            log.textContent = "強く引いている時に無理をしすぎました。";
+            float.textContent = "🎣";
+            cast.disabled = false;
+            reel.disabled = true;
+            waitButton.disabled = true;
+            fightPanel.classList.remove("visible");
+          }
+        }, 700);
       } else if (state === "hooked") {
-        state = "idle";
-        const fish = ["小さなフナ", "元気なコイ", "きれいなブルーギル"][Math.floor(Math.random() * 3)];
-        status.textContent = "釣れました！";
-        log.textContent = fish + " が釣れた！（仮）";
-        float.textContent = "🐟";
-        cast.disabled = false;
-        reel.disabled = true;
-        reel.textContent = "合わせる！";
+        if (fishSurging) {
+          tension = Math.min(100, tension + 22);
+          fightNote.textContent = "魚が走っている！ 巻くと糸が危ない！";
+        } else {
+          fishPower = Math.max(0, fishPower - 18);
+          tension = Math.min(100, tension + 12);
+          fightNote.textContent = "うまく巻けた！ 魚の体力が減った！";
+        }
+        fishPowerLabel.textContent = Math.round(fishPower) + "%";
+        fishMeter.style.width = fishPower + "%";
+        if (tension >= 95) {
+          clearInterval(fightTimer);
+          state = "idle";
+          status.textContent = "プツン！ 糸が切れてしまった……";
+          log.textContent = "強く引いている時に巻きすぎました。";
+          float.textContent = "🎣";
+          cast.disabled = false;
+          reel.disabled = true;
+          waitButton.disabled = true;
+          fightPanel.classList.remove("visible");
+        } else if (fishPower <= 0) {
+          clearInterval(fightTimer);
+          state = "idle";
+          const fish = ["小さなフナ", "元気なコイ", "きれいなブルーギル"][Math.floor(Math.random() * 3)];
+          status.textContent = "釣れました！";
+          log.textContent = fish + " を釣り上げた！";
+          float.textContent = "🐟";
+          cast.disabled = false;
+          reel.disabled = true;
+          waitButton.disabled = true;
+          fightPanel.classList.remove("visible");
+          reel.textContent = "合わせる！";
+        }
       }
+    });
+
+    waitButton.addEventListener("click", () => {
+      if (state !== "hooked") return;
+      tension = Math.max(0, tension - 28);
+      fightNote.textContent = "竿をためて、魚の引きをいなした。";
     });
 
     document.querySelector("#reset").addEventListener("click", resetFishing);
