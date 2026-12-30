@@ -91,7 +91,7 @@
     <header>
       <div>
         <h1>ちいさな釣り場</h1>
-        <p class="sub">Fishing prototype / 006</p>
+        <p class="sub">Fishing prototype / 007</p>
       </div>
       <span class="day">朝の池</span>
     </header>
@@ -141,6 +141,7 @@
     const fightPanel = document.querySelector("#fightPanel");
     const fishMeter = document.querySelector("#fishMeter");
     const fishPowerLabel = document.querySelector("#fishPower");
+    const fishIcon = document.querySelector("#fishIcon");
     const fightNote = document.querySelector("#fightNote");
     const fightVisual = document.querySelector("#fightVisual");
     const fightCue = document.querySelector("#fightCue");
@@ -151,6 +152,8 @@
     let biteTimer = null;
     let fightTimer = null;
     let fishPower = 100;
+    let fishMaxPower = 100;
+    let caughtFish = null;
     let tension = 25;
     let fishSurging = false;
     let state = "idle";
@@ -236,7 +239,17 @@
         reel.disabled = false;
         waitButton.disabled = false;
         fightPanel.classList.add("visible");
-        fishPower = 100;
+        const fishTypes = [
+          { name: "小さなフナ", icon: "🐟", power: 72, surge: 0.30, pull: 11, recovery: 6 },
+          { name: "元気なコイ", icon: "🐠", power: 135, surge: 0.52, pull: 20, recovery: 3 },
+          { name: "ブルーギル", icon: "🐡", power: 92, surge: 0.40, pull: 15, recovery: 5 }
+        ];
+        caughtFish = fishTypes[Math.floor(Math.random() * fishTypes.length)];
+        fishMaxPower = caughtFish.power;
+        fishPower = fishMaxPower;
+        fishIcon.textContent = caughtFish.icon;
+        fightCue.textContent = caughtFish.name + " が掛かった！";
+        fightSubcue.textContent = caughtFish.name === "元気なコイ" ? "強い引きに注意！" : caughtFish.name === "小さなフナ" ? "比較的おとなしい魚だ。" : "素早い動きに注意！";
         tension = 25;
         fishSurging = false;
         updateTension();
@@ -245,8 +258,8 @@
         fishMeter.style.width = "100%";
         fightNote.textContent = "魚が走っていない時に巻きましょう。";
         fightTimer = setInterval(() => {
-          fishSurging = Math.random() < 0.42;
-          tension += fishSurging ? 13 + Math.random() * 9 : -5;
+          fishSurging = Math.random() < caughtFish.surge;
+          tension += fishSurging ? caughtFish.pull + Math.random() * 7 : -caughtFish.recovery;
           tension = Math.max(0, Math.min(100, tension));
           showFishMood();
           updateTension();
@@ -266,11 +279,12 @@
       } else if (state === "hooked") {
         if (fishSurging) return;
         fishPower = Math.max(0, fishPower - 18);
+        const remaining = Math.round((fishPower / fishMaxPower) * 100);
         tension = Math.min(100, tension + 12);
         fightNote.textContent = "うまく巻けた！ 魚の体力が減った！";
         updateTension();
-        fishPowerLabel.textContent = Math.round(fishPower) + "%";
-        fishMeter.style.width = fishPower + "%";
+        fishPowerLabel.textContent = remaining + "%";
+        fishMeter.style.width = remaining + "%";
         if (tension >= 95) {
           clearInterval(fightTimer);
           state = "idle";
@@ -284,9 +298,8 @@
         } else if (fishPower <= 0) {
           clearInterval(fightTimer);
           state = "idle";
-          const fish = ["小さなフナ", "元気なコイ", "きれいなブルーギル"][Math.floor(Math.random() * 3)];
           status.textContent = "釣れました！";
-          log.textContent = fish + " を釣り上げた！";
+          log.textContent = caughtFish.name + " を釣り上げた！";
           float.textContent = "🐟";
           cast.disabled = false;
           reel.disabled = true;
