@@ -60,6 +60,30 @@
     .scene .sun, .scene .hill, .scene .water, .scene .shore,
     .scene .ripple, .scene .reeds { display: none; }
     .scene .line { z-index: 3; }
+    .big-fish-alert {
+      display:none; position:absolute; z-index:10; left:50%; top:16%;
+      width:92%; transform:translateX(-50%); text-align:center;
+      color:#fff2b4; font-size:clamp(1.05rem,4.5vw,1.65rem);
+      font-weight:950; letter-spacing:.04em; line-height:1.35;
+      text-shadow:0 3px 0 #613b18, 0 0 12px #ffd76b, 0 0 24px #ff9d36;
+      pointer-events:none;
+    }
+    .scene.big-bite { animation:bigBiteShake .18s ease-in-out 5; }
+    .scene.big-bite .big-fish-alert {
+      display:block; animation:bigFishAlert .0s ease-out, bigFishAlertFade 1.8s ease-out forwards;
+    }
+    @keyframes bigBiteShake {
+      0%,100% { transform:translateX(0) rotate(0); }
+      25% { transform:translateX(-5px) rotate(-.5deg); }
+      75% { transform:translateX(5px) rotate(.5deg); }
+    }
+    @keyframes bigFishAlertFade {
+      0% { opacity:0; transform:translate(-50%,12px) scale(.65); }
+      14% { opacity:1; transform:translate(-50%,0) scale(1.08); }
+      25% { transform:translate(-50%,0) scale(1); }
+      78% { opacity:1; }
+      100% { opacity:0; transform:translate(-50%,-12px) scale(.96); }
+    }
     .scene.splash::after {
       content:""; position:absolute; z-index:6; left:53%; top:57%;
       width:12px; height:12px; border-radius:50%;
@@ -241,6 +265,7 @@
       <div class="ripple two"></div>
       <div class="line"></div>
       <div class="bobber" id="float">🎣</div>
+      <div class="big-fish-alert" id="bigFishAlert" aria-live="polite"></div>
       <img class="jumping-fish" id="jumpingFish" src="./assets/fish/funa.png" alt="">
       <div class="reeds">♨</div>
       <div class="shore"></div>
@@ -628,8 +653,23 @@
         fishPower = fishMaxPower;
         fishIcon.src = './assets/fish/' + caughtFish.image;
         fishIcon.alt = caughtFish.name;
-        fightCue.textContent = caughtFish.name + " が掛かった！";
-        fightSubcue.textContent = caughtFish.name === "コイ" ? "強い引きに注意！" : caughtFish.name === "フナ" ? "比較的おとなしい魚だ。" : "素早い動きに注意！";
+        const catchRatio = caughtFish.length / caughtFish.baseLength;
+        const isBigCatch = catchRatio >= 1.40;
+        const isHugeCatch = catchRatio >= 1.75;
+        const isMonsterCatch = catchRatio >= 2.20;
+        if (isBigCatch) {
+          const alertText = isMonsterCatch ? "規格外の気配！！" : isHugeCatch ? "超大物の手応え！！！" : "うおっ!? これはデカいぞ！！";
+          bigFishAlert.textContent = alertText;
+          scene.classList.add("big-bite");
+          setTimeout(() => scene.classList.remove("big-bite"), 1900);
+          status.textContent = isMonsterCatch ? "うわっ！！ とんでもない大物が掛かった！！" : isHugeCatch ? "これはデカい！！ 超大物が掛かったぞ！！" : "おおっ！？ かなりデカい魚が掛かった！！";
+          log.textContent = "竿が大きくしなる！ 慎重にファイトしよう！";
+          fightCue.textContent = isMonsterCatch ? "規格外の怪物が掛かった！！" : isHugeCatch ? "超大物が掛かった！！" : "大物が掛かった！！";
+          fightSubcue.textContent = "ものすごい重量感！ 慎重にやり取りしよう！";
+        } else {
+          fightCue.textContent = caughtFish.name + " が掛かった！";
+          fightSubcue.textContent = caughtFish.name === "コイ" ? "強い引きに注意！" : caughtFish.name === "フナ" ? "比較的おとなしい魚だ。" : "素早い動きに注意！";
+        }
         tension = 25;
         fishSurging = false;
         updateTension();
