@@ -241,6 +241,20 @@
     footer { margin-top: 14px; text-align: center; color: #91b2a8; font-size: .76rem; }
     @media (max-width: 420px) { body { padding: 10px; } main { padding: 14px; } .actions button { flex: 1 1 42%; padding-inline: 10px; } }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
+
+    .town-map { margin: 0 0 14px; padding: 14px; border: 1px solid #64877a; border-radius: 16px; background: linear-gradient(145deg,#294e48,#1a393b); }
+    .town-map-heading { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:10px; }
+    .town-map-heading strong { font-size:1rem; color:#f0f5dc; }
+    .town-map-heading small { color:#a9c9ba; font-size:.7rem; }
+    .town-map-art { position:relative; min-height:178px; overflow:hidden; border:1px solid #789c83; border-radius:12px; background:linear-gradient(160deg,#9bbd83 0 38%,#d0bc86 38% 65%,#6e9b9a 65% 100%); }
+    .town-map-art:before { content:""; position:absolute; width:145%; height:35px; left:-15%; top:65%; transform:rotate(-13deg); background:#43818a; border:5px solid #b9d0a0; border-left:0;border-right:0; }
+    .town-map-art:after { content:""; position:absolute; inset:0; opacity:.25; background:repeating-linear-gradient(35deg,transparent 0 22px,#fff 23px 24px); pointer-events:none; }
+    .town-map-place { position:absolute; z-index:1; min-width:82px; padding:7px 8px; border:1px solid #f4edce; border-radius:10px; background:#24433feF; color:#fff8df; font-size:.72rem; font-weight:700; box-shadow:0 3px 8px #10282d66; cursor:pointer; }
+    .town-map-place span { display:block; font-size:1.2rem; line-height:1.2; margin-bottom:2px; }
+    .town-map-place:active { transform:scale(.96); }
+    .town-home { left:5%;top:8%; } .town-tackle { right:5%;top:8%; } .town-fish { left:5%;bottom:8%; } .town-water { right:5%;bottom:8%; }
+    .town-map-hint { margin:8px 0 0; color:#b8d0c3; font-size:.72rem; text-align:center; }
+    @media (max-width:420px) { .town-map-art { min-height:165px; } .town-map-place { min-width:76px; padding:6px; font-size:.68rem; } }
   </style>
 </head>
 <body>
@@ -252,7 +266,18 @@
       </div>
       <span class="day" id="spotBadge">里の池</span>
     </header>
-    <section class="spot-picker" aria-label="釣り場マップ">
+
+    <section class="town-map" id="townMap" aria-label="町のマップ">
+      <div class="town-map-heading"><strong>小さな釣り町</strong><small>行きたい場所を選ぼう</small></div>
+      <div class="town-map-art">
+        <button class="town-map-place town-home" type="button" data-destination="catchRecords"><span>🏡</span>自宅・図鑑</button>
+        <button class="town-map-place town-tackle" type="button" data-destination="shopPanel"><span>🎣</span>釣具店</button>
+        <button class="town-map-place town-fish" type="button" data-destination="fishMarket"><span>🐟</span>魚屋</button>
+        <button class="town-map-place town-water" type="button" data-destination="spotPicker"><span>🌿</span>釣り場</button>
+      </div>
+      <p class="town-map-hint">施設を選ぶと、その場所の機能へ移動します。</p>
+    </section>
+    <section class="spot-picker" id="spotPicker" aria-label="釣り場マップ">
       <div class="spot-heading"><strong>釣り場マップ</strong><small>場所を選んで釣りをしよう</small></div>
       <div class="spot-grid" id="spotGrid"></div>
     </section>
@@ -305,13 +330,13 @@
         <button id="catchClose">次の魚を狙う！</button>
       </div>
     </div>
-    <section class="record" aria-label="釣具ショップ" id="shopPanel">
+    <section class="record" aria-label="釣具店" id="shopPanel">
       <div class="record-heading"><h2>釣具ショップ</h2><strong id="wallet">所持金 500 G</strong></div>
       <p class="record-note" style="text-align:left">釣った魚を売って道具を強化しよう！</p>
       <div id="gearList"></div>
-      <div class="best-record"><strong>🐟 魚の売却</strong><p id="inventorySummary">売却できる魚はまだいません。</p><div id="inventoryList"></div><button id="sellAll" style="width:100%;margin-top:10px" disabled>魚をすべて売却</button></div>
+      <div class="best-record" id="fishMarket"><strong>🐟 魚の売却</strong><p id="inventorySummary">売却できる魚はまだいません。</p><div id="inventoryList"></div><button id="sellAll" style="width:100%;margin-top:10px" disabled>魚をすべて売却</button></div>
     </section>
-    <section class="record" aria-label="釣果図鑑">
+    <section class="record" id="catchRecords" aria-label="釣果図鑑">
       <div class="record-heading"><h2>釣果図鑑</h2><strong id="catchTotal">合計 0匹</strong></div>
       <div class="species-list" id="speciesList"></div>
       <div class="best-record" id="bestRecord"></div>
@@ -786,6 +811,13 @@
       }
     });
     document.querySelector("#reset").addEventListener("click", resetFishing);
+
+    document.querySelectorAll(".town-map-place").forEach(button => {
+      button.addEventListener("click", () => {
+        const destination = document.getElementById(button.dataset.destination);
+        if (destination) destination.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
     renderSpots();
     renderCatchRecords();
     renderShop();
