@@ -519,6 +519,7 @@
 
     function renderSpots() {
       spotGrid.querySelectorAll("[data-spot]").forEach(button => { button.disabled = state !== "idle"; });
+      townMap.querySelectorAll("[data-spot]").forEach(button => { button.disabled = state !== "idle"; });
       spotBadge.textContent = currentSpot.name;
       scene.className = "scene " + currentSpot.scene;
     }
@@ -880,7 +881,7 @@
       catchCelebration.classList.remove("visible");
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
-    document.querySelectorAll(".town-map-place").forEach(button => {
+    document.querySelectorAll(".town-map-place[data-destination]").forEach(button => {
       button.addEventListener("click", () => showTownView(button.dataset.destination));
     });
     townReturn.addEventListener("click", () => showTownView("town"));
