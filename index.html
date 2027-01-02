@@ -320,7 +320,7 @@
         <button class="town-map-place town-spot town-spot-sea" type="button" data-spot="sea"><span>🌊</span><strong>海辺の港</strong><small>海沿い</small></button>
       </div>
       <p class="town-map-hint">施設を選ぶと、その場所の機能へ移動します。</p>
-      <button class="town-settings-button" type="button" data-destination="settings">⚙ 設定・データ管理</button>
+      <button class="town-settings-button" id="openDataSettings" type="button">⚙ 設定・データ管理</button>
     </section>
     <button class="town-return town-view-hidden" id="townReturn" type="button">← 町のマップへ戻る</button>
     <section class="spot-picker" id="spotPicker" aria-label="釣り場マップ">
@@ -927,6 +927,7 @@
         showTownView(button.dataset.destination);
       }
     });
+    document.querySelector("#openDataSettings").addEventListener("click", () => showTownView("settings"));
     townReturn.addEventListener("click", () => showTownView("town"));
     document.querySelector("#dataBack").addEventListener("click", () => showTownView("town"));
     function renderDataSummary() {
