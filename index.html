@@ -211,6 +211,16 @@
     .fight .meter-label, .fight .tension-label { margin:8px 0 5px; font-size:.74rem; }
     .fight .meter, .fight .tension-meter { height:11px; }
     .fight .fight-note { margin:8px 0 1px; font-size:.74rem; line-height:1.5; overflow-wrap:anywhere; }
+    .fight-readouts { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:9px; }
+    .fight-readout { min-width:0; padding:7px 8px; border:1px solid #ffffff18; border-radius:8px; background:#ffffff0a; }
+    .fight-readout span { display:block; color:#c0d9d0; font-size:.68rem; line-height:1.3; }
+    .fight-readout strong { display:block; margin-top:2px; color:#f1e5b7; font-size:.8rem; font-variant-numeric:tabular-nums; }
+    .readout-track { height:6px; margin-top:5px; overflow:hidden; border-radius:99px; background:#ffffff20; }
+    .readout-fill { width:0; height:100%; border-radius:inherit; transition:width .2s; }
+    .fish-stamina-fill { background:#79c98b; }
+    .fatigue-fill { background:#e5a35e; }
+    .fight-time-readout { grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .fight-time-readout strong { margin:0; }
     .meter-label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 7px; color: #c0d9d0; font-size: .82rem; }
     .meter { height: 13px; overflow: hidden; border-radius: 99px; background: #ffffff20; }
     .meter-fill { width: 0%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #83c98d, #e7d36d, #df795e); transition: width .2s; }
@@ -362,6 +372,11 @@
       
       <div class="tension-label"><span>糸の張り具合</span><strong id="tensionValue">25%</strong></div>
       <div class="tension-meter"><div class="tension-fill" id="tensionMeter"></div></div>
+      <div class="fight-readouts" aria-live="off">
+        <div class="fight-readout"><span>魚のスタミナ</span><strong id="fishStaminaValue">100%</strong><div class="readout-track"><div id="fishStaminaBar" class="readout-fill fish-stamina-fill"></div></div></div>
+        <div class="fight-readout"><span>釣り人の疲労</span><strong id="anglerFatigueValue">0%</strong><div class="readout-track"><div id="anglerFatigueBar" class="readout-fill fatigue-fill"></div></div></div>
+        <div class="fight-readout fight-time-readout"><span>経過 / 制限時間</span><strong id="fightTimeValue">0秒 / --秒</strong></div>
+      </div>
       <p class="fight-note" id="fightNote">魚が暴れたら「竿をためる」、おとなしい時に「巻く！」</p>
     </section>
     </section>
@@ -431,6 +446,11 @@
     const fightSize = document.querySelector("#fightSize");
     const bestRecord = document.querySelector("#bestRecord");
     const fightNote = document.querySelector("#fightNote");
+    const fishStaminaValue = document.querySelector("#fishStaminaValue");
+    const fishStaminaBar = document.querySelector("#fishStaminaBar");
+    const anglerFatigueValue = document.querySelector("#anglerFatigueValue");
+    const anglerFatigueBar = document.querySelector("#anglerFatigueBar");
+    const fightTimeValue = document.querySelector("#fightTimeValue");
     const fightVisual = document.querySelector("#fightVisual");
     const fightCue = document.querySelector("#fightCue");
     const fightSubcue = document.querySelector("#fightSubcue");
@@ -644,6 +664,19 @@
       tensionMeter.style.background = tension >= 70 ? "#e66b5d" : tension >= 45 ? "#e5c65e" : "#77c98b";
     }
 
+    function updateFightReadouts() {
+      const fishStamina = fishMaxPower > 0 ? Math.max(0, Math.min(100, fishPower / fishMaxPower * 100)) : 0;
+      const fatigue = Math.max(0, Math.min(55, (fightElapsed - 20) / 55 * 100));
+      const remaining = Math.max(0, Math.ceil(fightTimeLimit - fightElapsed));
+      fishStaminaValue.textContent = Math.round(fishStamina) + "%";
+      fishStaminaBar.style.width = fishStamina + "%";
+      fishStaminaBar.style.background = fishStamina <= 25 ? "#df795e" : "#79c98b";
+      anglerFatigueValue.textContent = Math.round(fatigue) + "%";
+      anglerFatigueBar.style.width = (fatigue / 55 * 100) + "%";
+      anglerFatigueBar.style.background = fatigue >= 40 ? "#df795e" : "#e5a35e";
+      fightTimeValue.textContent = Math.floor(fightElapsed) + "秒 / " + Math.floor(fightTimeLimit) + "秒（残り " + remaining + "秒）";
+    }
+
     function showFishMood() {
       fightVisual.className = "fight-visual " + (fishSurging ? "running" : "resting");
       fightCue.textContent = fishSurging ? "魚が暴れている！" : "魚がおとなしい！";
@@ -781,6 +814,7 @@
         showFishMood();
         fishPowerLabel.textContent = "100%";
         fishMeter.style.width = "100%";
+        updateFightReadouts();
         fightNote.textContent = "魚が走っていない時に巻きましょう。竿でいなすと魚も少しずつ弱ります。";
         fightTimer = setInterval(() => {
           fightElapsed += 0.7;
@@ -792,8 +826,8 @@
           tension = Math.max(0, Math.min(100, tension));
           showFishMood();
           updateTension();
-          const elapsedText = Math.floor(fightElapsed) + "秒 / " + Math.floor(fightTimeLimit) + "秒";
-          fightNote.textContent = (fishSurging ? "赤い表示の間は竿をためよう！" : "緑の表示の間に巻こう！") + "　ファイト " + elapsedText + (fatigue > 0 ? "（疲労 " + Math.round(fatigue * 100) + "%）" : "");
+          updateFightReadouts();
+          fightNote.textContent = fishSurging ? "赤い表示の間は竿をためよう！" : "緑の表示の間に巻こう！";
           if (fightElapsed >= fightTimeLimit) {
             clearInterval(fightTimer);
             state = "idle";
@@ -828,6 +862,7 @@
         updateTension();
         fishPowerLabel.textContent = remaining + "%";
         fishMeter.style.width = remaining + "%";
+        updateFightReadouts();
         if (tension >= 95) {
           clearInterval(fightTimer);
           state = "idle";
@@ -898,6 +933,7 @@
       const remaining = Math.round((fishPower / fishMaxPower) * 100);
       fishPowerLabel.textContent = remaining + "%";
       fishMeter.style.width = remaining + "%";
+      updateFightReadouts();
       fightNote.textContent = "いい判断！ 糸の張りがゆるみ、魚も弱ってきた。";
       updateTension();
     });
