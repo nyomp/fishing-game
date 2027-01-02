@@ -537,12 +537,6 @@
       if (!button) return;
       travelToFishingSpot(button.dataset.spot);
     });
-    townMap.addEventListener("click", event => {
-      const button = event.target.closest("[data-spot]");
-      if (!button) return;
-      travelToFishingSpot(button.dataset.spot);
-    });
-
     function loadCatchRecords() {
       try {
         const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
@@ -881,8 +875,18 @@
       catchCelebration.classList.remove("visible");
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
-    document.querySelectorAll(".town-map-place[data-destination]").forEach(button => {
-      button.addEventListener("click", () => showTownView(button.dataset.destination));
+    // Handle every town-map button through one delegated listener.
+    // This keeps facility navigation and fishing-spot navigation consistent.
+    townMap.addEventListener("click", event => {
+      const button = event.target.closest(".town-map-place");
+      if (!button || button.disabled) return;
+      if (button.dataset.spot) {
+        travelToFishingSpot(button.dataset.spot);
+        return;
+      }
+      if (button.dataset.destination) {
+        showTownView(button.dataset.destination);
+      }
     });
     townReturn.addEventListener("click", () => showTownView("town"));
     fishingReturn.addEventListener("click", () => showTownView("town"));
