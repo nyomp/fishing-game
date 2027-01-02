@@ -317,7 +317,22 @@
     .spot-map-river { left:4%; bottom:7%; } .spot-map-sea { right:4%; bottom:7%; }
     .spot-map-note { margin:9px 0 0; color:#a8c9bd; font-size:.72rem; text-align:center; }
     @media(max-width:420px) { .spot-map-art { min-height:245px; } .spot-map-place { width:44%; min-height:64px; padding:6px; } }
-  </style>
+      /* Final compact sizing overrides: keep the timer visible on short mobile scenes. */
+    .fight { padding:4px 6px !important; }
+    .fight .fight-visual { min-height:32px; gap:5px; margin:0 0 2px; padding:2px 5px; }
+    .fight .fish-icon { width:42px; height:28px; flex:0 0 42px; }
+    .fight .fight-visual strong { font-size:.74rem; line-height:1.15; }
+    .fight .fight-visual small { font-size:.64rem; line-height:1.15; margin-top:1px; }
+    .fight .fight-size { margin:1px 0 2px; font-size:.68rem; line-height:1.15; }
+    .fight .meter-label, .fight .tension-label { margin:2px 0 1px; font-size:.64rem; line-height:1.1; }
+    .fight .meter, .fight .tension-meter { height:5px; }
+    .fight-readouts { gap:3px; margin-top:3px; }
+    .fight-readout { padding:3px 5px; }
+    .fight-readout span { font-size:.58rem; line-height:1.1; }
+    .fight-readout strong { font-size:.68rem; line-height:1.1; margin-top:1px; }
+    .readout-track { height:3px; margin-top:2px; }
+    .fight-time-readout { padding:3px 5px; }
+</style>
 </head>
 <body>
   <main>
