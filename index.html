@@ -369,7 +369,7 @@
       <div class="town-map-art">
         <button class="town-map-place town-home" type="button" data-destination="records"><span>🏡</span>自宅・図鑑</button>
         <button class="town-map-place town-tackle" type="button" data-destination="shop"><span>🎣</span>釣具店</button>
-        <button class="town-map-place town-fish" type="button" data-destination="shop"><span>🐟</span>魚屋</button>
+        <button class="town-map-place town-fish" type="button" data-destination="market"><span>🐟</span>魚屋</button>
         <button class="town-map-place town-spot town-spot-pond" type="button" data-spot="pond"><span>🏞️</span><strong>里の池</strong><small>池のほとり</small></button>
         <button class="town-map-place town-spot town-spot-stream" type="button" data-spot="stream"><span>🌲</span><strong>山の渓流</strong><small>上流の森</small></button>
         <button class="town-map-place town-spot town-spot-river" type="button" data-spot="river"><span>🌉</span><strong>大きな川</strong><small>町はずれ</small></button>
@@ -447,9 +447,13 @@
     </div>
     <section class="record" aria-label="釣具店" id="shopPanel">
       <div class="record-heading"><h2>釣具ショップ</h2><strong id="wallet">所持金 500 G</strong></div>
-      <p class="record-note" style="text-align:left">釣った魚を売って道具を強化しよう！</p>
+      <p class="record-note" style="text-align:left">竿・リール・釣り糸を強化して、大物に備えよう！</p>
       <div id="gearList"></div>
-      <div class="best-record" id="fishMarket"><strong>🐟 魚の売却</strong><p id="inventorySummary">売却できる魚はまだいません。</p><div id="inventoryList"></div><button id="sellAll" style="width:100%;margin-top:10px" disabled>魚をすべて売却</button></div>
+    </section>
+    <section class="record town-view-hidden" aria-label="魚屋" id="fishMarketPanel">
+      <div class="record-heading"><h2>🐟 魚屋</h2><strong id="marketWallet">所持金 500 G</strong></div>
+      <p class="record-note" style="text-align:left">釣った魚を買い取ってもらおう！ 大物ほど高く売れます。</p>
+      <div class="best-record" id="fishMarket"><strong>本日の買い取り</strong><p id="inventorySummary">売却できる魚はまだいません。</p><div id="inventoryList"></div><button id="sellAll" style="width:100%;margin-top:10px" disabled>魚をすべて売却</button></div>
     </section>
     <section class="record" id="catchRecords" aria-label="釣果図鑑">
       <div class="record-heading"><h2>釣果図鑑</h2><strong id="catchTotal">合計 0匹</strong></div>
@@ -583,6 +587,7 @@
     }
     function renderShop() {
       wallet.textContent = "所持金 " + money.toLocaleString("ja-JP") + " G";
+      document.querySelector("#marketWallet").textContent = "所持金 " + money.toLocaleString("ja-JP") + " G";
       gearList.innerHTML = gear.map(item => {
         const level = Math.min(item.max, Math.max(0, Number(gearLevels[item.id]) || 0));
         const cost = item.costs[level];
@@ -1012,6 +1017,7 @@
       fishingSelection: ["spotPicker"],
       fishing: ["scene", "status", "cast", "reel", "wait", "reset", "fightPanel", "log"],
       shop: ["shopPanel"],
+      market: ["fishMarketPanel"],
       records: ["catchRecords"],
       settings: ["dataPanel"],
       achievements: ["achievementsPanel"]
@@ -1032,7 +1038,8 @@
           : destination === "fishingSelection" ? townViewGroups.fishingSelection
           : destination === "records" ? townViewGroups.records
           : destination === "settings" ? townViewGroups.settings
-          : destination === "achievements" ? townViewGroups.achievements : townViewGroups.shop;
+          : destination === "achievements" ? townViewGroups.achievements
+          : destination === "market" ? townViewGroups.market : townViewGroups.shop;
         group.forEach(id => document.getElementById(id)?.classList.remove("town-view-hidden"));
       }
       catchCelebration.classList.remove("visible");
