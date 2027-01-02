@@ -193,8 +193,21 @@
     #reel:disabled, #wait:disabled { opacity: .42; }
     button:disabled { opacity: .42; cursor: default; }
     #reset { color: #e1eee8; background: #42676a; }
-    .fight { display: none; margin-top: 14px; padding: 12px; border-radius: 10px; background: #102c32; }
-    .fight.visible { display: block; }
+    .fight {
+      display:none; position:absolute; z-index:8; left:8px; right:8px; bottom:8px;
+      margin:0; padding:9px 11px; border:1px solid #d8e9cf88; border-radius:12px;
+      background:#09252de8; box-shadow:0 4px 16px #06141799;
+      backdrop-filter:blur(4px); max-height:68%; overflow-y:auto;
+    }
+    .fight.visible { display:block; }
+    .fight .fight-visual { gap:8px; margin-bottom:5px; padding:5px 7px; }
+    .fight .fish-icon { width:76px; height:48px; }
+    .fight .fight-visual strong { font-size:.84rem; }
+    .fight .fight-visual small { font-size:.7rem; }
+    .fight .fight-size { font-size:.76rem; }
+    .fight .meter-label, .fight .tension-label { margin:6px 0 4px; font-size:.72rem; }
+    .fight .meter, .fight .tension-meter { height:10px; }
+    .fight .fight-note { margin:5px 0 0; font-size:.7rem; }
     .meter-label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 7px; color: #c0d9d0; font-size: .82rem; }
     .meter { height: 13px; overflow: hidden; border-radius: 99px; background: #ffffff20; }
     .meter-fill { width: 0%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #83c98d, #e7d36d, #df795e); transition: width .2s; }
@@ -327,14 +340,6 @@
       <img class="jumping-fish" id="jumpingFish" src="./assets/fish/funa.png" alt="">
       <div class="reeds">♨</div>
       <div class="shore"></div>
-    </section>
-    <p class="status" id="status">池のほとりに到着しました。</p>
-    <div class="actions">
-      <button id="cast">仕掛けを投げる</button>
-      <button id="reel" disabled>合わせる！</button>
-      <button id="wait" disabled>竿をためる</button>
-      <button id="reset">最初から</button>
-    </div>
     <section class="fight" id="fightPanel" aria-live="polite">
       
       <div class="fight-visual resting" id="fightVisual">
@@ -349,6 +354,14 @@
       <div class="tension-meter"><div class="tension-fill" id="tensionMeter"></div></div>
       <p class="fight-note" id="fightNote">魚が暴れたら「竿をためる」、おとなしい時に「巻く！」</p>
     </section>
+    </section>
+    <p class="status" id="status">池のほとりに到着しました。</p>
+    <div class="actions">
+      <button id="cast">仕掛けを投げる</button>
+      <button id="reel" disabled>合わせる！</button>
+      <button id="wait" disabled>竿をためる</button>
+      <button id="reset">最初から</button>
+    </div>
     <div id="log" aria-live="polite">水面を眺めながら、魚が来るのを待ちましょう。</div>
     <div class="catch-celebration" id="catchCelebration" role="dialog" aria-modal="true" aria-labelledby="catchTitle">
       <div class="catch-card">
