@@ -460,6 +460,8 @@
     let caughtFish = null;
     let tension = 25;
     let fishSurging = false;
+    let fightElapsed = 0;
+    let fightTimeLimit = 45;
     let state = "idle";
     const fishCatalog = [
       { name: "フナ", image: "funa.png", baseLength: 20, baseWeight: 0.25, power: 72, surge: 0.30, pull: 11, recovery: 6 },
@@ -769,19 +771,38 @@
         }
         tension = 25;
         fishSurging = false;
+        fightElapsed = 0;
+        // Larger fish allow a longer fight, but never an unlimited one.
+        fightTimeLimit = 30 + catchRatio * 12;
         updateTension();
         showFishMood();
         fishPowerLabel.textContent = "100%";
         fishMeter.style.width = "100%";
-        fightNote.textContent = "魚が走っていない時に巻きましょう。";
+        fightNote.textContent = "魚が走っていない時に巻きましょう。竿でいなすと魚も少しずつ弱ります。";
         fightTimer = setInterval(() => {
-          fishSurging = Math.random() < caughtFish.surge;
-          tension += fishSurging ? caughtFish.pull + Math.random() * 7 : -caughtFish.recovery;
+          fightElapsed += 0.7;
+          const fatigue = Math.max(0, Math.min(0.55, (fightElapsed - 20) / 55));
+          const fishStaminaRatio = fishPower / fishMaxPower;
+          fishSurging = Math.random() < caughtFish.surge * (0.75 + fishStaminaRatio * 0.25);
+          const tiredPull = caughtFish.pull * (0.65 + fishStaminaRatio * 0.35) * (1 + fatigue);
+          tension += fishSurging ? tiredPull + Math.random() * 7 : -caughtFish.recovery * (1 + (1 - fishStaminaRatio) * 0.25);
           tension = Math.max(0, Math.min(100, tension));
           showFishMood();
           updateTension();
-          fightNote.textContent = fishSurging ? "赤い表示の間は竿をためよう！" : "緑の表示の間に巻こう！";
-          if (tension >= 95) {
+          const elapsedText = Math.floor(fightElapsed) + "秒 / " + Math.floor(fightTimeLimit) + "秒";
+          fightNote.textContent = (fishSurging ? "赤い表示の間は竿をためよう！" : "緑の表示の間に巻こう！") + "　ファイト " + elapsedText + (fatigue > 0 ? "（疲労 " + Math.round(fatigue * 100) + "%）" : "");
+          if (fightElapsed >= fightTimeLimit) {
+            clearInterval(fightTimer);
+            state = "idle";
+            status.textContent = "魚の引きに耐えきれなかった……";
+            log.textContent = "長いファイトで疲労が限界に。装備を整えて、もう一度挑戦しましょう。";
+            float.textContent = "🎣";
+            cast.disabled = false;
+            reel.disabled = true;
+            waitButton.disabled = true;
+            fightPanel.classList.remove("visible");
+            renderSpots();
+          } else if (tension >= 95) {
             clearInterval(fightTimer);
             state = "idle";
             status.textContent = "プツン！ 糸が切れてしまった……";
@@ -796,9 +817,10 @@
         }, 700);
       } else if (state === "hooked") {
         if (fishSurging) return;
+        const fatigue = Math.max(0, Math.min(0.55, (fightElapsed - 20) / 55));
         fishPower = Math.max(0, fishPower - 18);
         const remaining = Math.round((fishPower / fishMaxPower) * 100);
-        tension = Math.min(100, tension + Math.max(4, 12 - (gearLevels.reel || 0) * 2));
+        tension = Math.min(100, tension + Math.max(4, 12 - (gearLevels.reel || 0) * 2) * (1 + fatigue));
         fightNote.textContent = "うまく巻けた！ 魚の体力が減った！";
         updateTension();
         fishPowerLabel.textContent = remaining + "%";
@@ -867,8 +889,13 @@
         fightNote.textContent = "今は魚がおとなしい。巻き上げるチャンス！";
         return;
       }
-      tension = Math.max(0, tension - 28);
-      fightNote.textContent = "いい判断！ 糸の張りがゆるんだ。";
+      const fatigue = Math.max(0, Math.min(0.55, (fightElapsed - 20) / 55));
+      tension = Math.max(0, tension - 28 * (1 - fatigue * 0.45));
+      fishPower = Math.max(fishMaxPower * 0.35, fishPower - 3);
+      const remaining = Math.round((fishPower / fishMaxPower) * 100);
+      fishPowerLabel.textContent = remaining + "%";
+      fishMeter.style.width = remaining + "%";
+      fightNote.textContent = "いい判断！ 糸の張りがゆるみ、魚も弱ってきた。";
       updateTension();
     });
 
