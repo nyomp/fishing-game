@@ -241,7 +241,8 @@
     .species-card.found .species-icon { filter:none; opacity:1; }
     .history-fish { width:42px; height:30px; object-fit:contain; vertical-align:middle; margin-right:4px; }
     .species-card strong { display:block; margin-top:4px; font-size:.75rem; }
-    .species-card small { display:block; color:#a8c9bd; font-size:.7rem; line-height:1.45; margin-top:3px; }
+    .species-card small { display:block; color:#a8c9bd; font-size:.68rem; line-height:1.5; margin-top:4px; overflow-wrap:anywhere; }
+    .species-card .species-habitat { color:#d8c995; }
     .best-record { margin-top:12px; padding:10px 12px; border-radius:9px; background:#ffffff0b; }
     .best-record strong { color:#f1d98c; }
     .best-record p { margin:4px 0 0; color:#a8c9bd; font-size:.78rem; }
@@ -566,11 +567,13 @@
         : '<strong>🏆 自己ベスト</strong><p>サイズ記録はまだありません。次の一匹を釣り上げましょう！</p>';
       speciesList.innerHTML = fishCatalog.map(fish => {
         const records = catchRecords.filter(item => item.name === fish.name);
-        const best = records.filter(item => Number.isFinite(item.length)).reduce((top, item) => !top || item.length > top.length ? item : top, null);
+        const bestLength = records.filter(item => Number.isFinite(item.length)).reduce((top, item) => !top || item.length > top.length ? item : top, null);
+        const bestWeight = records.filter(item => Number.isFinite(item.weight)).reduce((top, item) => !top || item.weight > top.weight ? item : top, null);
+        const habitats = fishingSpots.filter(spot => spot.fish.includes(fish.name)).map(spot => spot.name).join("・");
         const detail = records.length
-          ? records.length + "匹" + (best ? "<br>最大 " + best.length.toFixed(1) + " cm" : "")
+          ? records.length + "匹<br>最大サイズ " + (bestLength ? bestLength.length.toFixed(1) + " cm" : "記録なし") + "<br>最大重量 " + (bestWeight ? bestWeight.weight.toFixed(2) + " kg" : "記録なし") + '<br><span class="species-habitat">生息地 ' + habitats + '</span>'
           : "未発見";
-        return '<div class="species-card ' + (records.length ? "found" : "") + '"><img class="species-icon" src="./assets/fish/' + fish.image + '" alt="' + fish.name + '"><strong>' + fish.name + '</strong><small>' + detail + '</small></div>';
+        return '<div class="species-card ' + (records.length ? "found" : "") + '"><img class="species-icon" src="./assets/fish/' + fish.image + '" alt="' + (records.length ? fish.name : "未発見の魚") + '"><strong>' + (records.length ? fish.name : "？？？") + '</strong><small>' + detail + '</small></div>';
       }).join("");
       const recent = catchRecords.slice(-5).reverse();
       catchHistory.innerHTML = recent.length ? recent.map(item => {
