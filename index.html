@@ -904,6 +904,7 @@
         if (element) element.classList.add("town-view-hidden");
       });
       if (!isTown) {
+        if (destination === "settings") renderDataSummary();
         const group = destination === "fishing" ? townViewGroups.fishing
           : destination === "fishingSelection" ? townViewGroups.fishingSelection
           : destination === "records" ? townViewGroups.records
@@ -916,7 +917,7 @@
     // Handle every town-map button through one delegated listener.
     // This keeps facility navigation and fishing-spot navigation consistent.
     townMap.addEventListener("click", event => {
-      const button = event.target.closest(".town-map-place");
+      const button = event.target.closest(".town-map-place, .town-settings-button");
       if (!button || button.disabled) return;
       if (button.dataset.spot) {
         travelToFishingSpot(button.dataset.spot);
