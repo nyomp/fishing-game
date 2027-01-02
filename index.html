@@ -845,7 +845,7 @@
     function showTownView(destination) {
       const isTown = destination === "town";
       townMap.classList.toggle("town-view-hidden", !isTown);
-      townReturn.classList.toggle("town-view-hidden", isTown);
+      townReturn.classList.toggle("town-view-hidden", isTown || destination === "fishing");
       fishingReturn.classList.toggle("town-view-hidden", destination !== "fishing");
       Object.values(townViewGroups).flat().forEach(id => {
         const element = document.getElementById(id);
