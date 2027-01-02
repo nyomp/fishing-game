@@ -243,6 +243,11 @@
     .species-card strong { display:block; margin-top:4px; font-size:.75rem; }
     .species-card small { display:block; color:#a8c9bd; font-size:.68rem; line-height:1.5; margin-top:4px; overflow-wrap:anywhere; }
     .species-card .species-habitat { color:#d8c995; }
+    .town-settings-button { display:block; width:100%; margin-top:10px; min-height:42px; padding:8px 12px; color:#e7efdf; background:#385c55; border:1px solid #789c83; font-size:.82rem; }
+    .data-warning { color:#e8c98b; font-size:.8rem; line-height:1.6; }
+    .data-actions { display:grid; gap:10px; margin-top:14px; }
+    .danger-button { color:#fff1ed; background:#934d45; }
+    .data-status { min-height:1.4em; color:#a8c9bd; font-size:.78rem; }
     .best-record { margin-top:12px; padding:10px 12px; border-radius:9px; background:#ffffff0b; }
     .best-record strong { color:#f1d98c; }
     .best-record p { margin:4px 0 0; color:#a8c9bd; font-size:.78rem; }
@@ -298,7 +303,7 @@
     <header>
       <div>
         <h1>釣り日和</h1>
-        <p class="sub">Fishing / Ver.024</p>
+        <p class="sub">Fishing / Ver.025</p>
       </div>
       <span class="day" id="spotBadge">里の池</span>
     </header>
@@ -315,6 +320,7 @@
         <button class="town-map-place town-spot town-spot-sea" type="button" data-spot="sea"><span>🌊</span><strong>海辺の港</strong><small>海沿い</small></button>
       </div>
       <p class="town-map-hint">施設を選ぶと、その場所の機能へ移動します。</p>
+      <button class="town-settings-button" type="button" data-destination="settings">⚙ 設定・データ管理</button>
     </section>
     <button class="town-return town-view-hidden" id="townReturn" type="button">← 町のマップへ戻る</button>
     <section class="spot-picker" id="spotPicker" aria-label="釣り場マップ">
@@ -390,6 +396,20 @@
       <h3 style="margin-top:14px">最近の釣果</h3>
       <ul id="catchHistory"><li class="empty">まだ釣果はありません。最初の一匹を釣りましょう！</li></ul>
       <p class="record-note">釣果はこのブラウザに保存されます。</p>
+    </section>
+    <section class="record town-view-hidden" id="dataPanel" aria-label="設定・データ管理">
+      <div class="record-heading"><h2>⚙ 設定・データ管理</h2></div>
+      <p>このブラウザに保存されている釣果・図鑑・所持金・装備のデータを管理します。</p>
+      <div class="best-record">
+        <strong>現在のセーブデータ</strong>
+        <p id="dataSummary">読み込み中…</p>
+      </div>
+      <div class="data-actions">
+        <button class="danger-button" id="clearSave" type="button">セーブデータをすべて消去</button>
+        <button id="dataBack" type="button">町のマップへ戻る</button>
+      </div>
+      <p class="data-warning">※ 消去すると釣果記録・図鑑の発見状況・所持金・装備レベルがすべて初期状態に戻ります。この操作は取り消せません。</p>
+      <p class="data-status" id="dataStatus" aria-live="polite"></p>
     </section>
     <footer>小さな釣り町へようこそ。</footer>
   </main>
@@ -871,7 +891,8 @@
       fishingSelection: ["spotPicker"],
       fishing: ["scene", "status", "cast", "reel", "wait", "reset", "fightPanel", "log"],
       shop: ["shopPanel"],
-      records: ["catchRecords"]
+      records: ["catchRecords"],
+      settings: ["dataPanel"]
     };
     function showTownView(destination) {
       const isTown = destination === "town";
@@ -885,7 +906,8 @@
       if (!isTown) {
         const group = destination === "fishing" ? townViewGroups.fishing
           : destination === "fishingSelection" ? townViewGroups.fishingSelection
-          : destination === "records" ? townViewGroups.records : townViewGroups.shop;
+          : destination === "records" ? townViewGroups.records
+          : destination === "settings" ? townViewGroups.settings : townViewGroups.shop;
         group.forEach(id => document.getElementById(id)?.classList.remove("town-view-hidden"));
       }
       catchCelebration.classList.remove("visible");
@@ -905,8 +927,27 @@
       }
     });
     townReturn.addEventListener("click", () => showTownView("town"));
+    document.querySelector("#dataBack").addEventListener("click", () => showTownView("town"));
+    function renderDataSummary() {
+      const discovered = fishCatalog.filter(fish => catchRecords.some(item => item.name === fish.name)).length;
+      dataSummary.textContent = catchRecords.length + "匹の釣果記録 ／ 図鑑 " + discovered + " / " + fishCatalog.length + "種発見 ／ 所持金 " + money.toLocaleString("ja-JP") + " G";
+    }
+    const dataSummary = document.querySelector("#dataSummary");
+    document.querySelector("#clearSave").addEventListener("click", () => {
+      const approved = window.confirm("釣果・図鑑・所持金・装備のセーブデータをすべて消去します。よろしいですか？");
+      if (!approved) return;
+      try {
+        localStorage.removeItem(storageKey);
+        localStorage.removeItem(economyKey);
+      } catch (error) {
+        document.querySelector("#dataStatus").textContent = "データを消去できませんでした。ブラウザの保存設定を確認してください。";
+        return;
+      }
+      window.location.reload();
+    });
     fishingReturn.addEventListener("click", () => showTownView("town"));
     showTownView("town");
+    renderDataSummary();
     renderSpots();
     renderCatchRecords();
     renderShop();
