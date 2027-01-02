@@ -312,6 +312,7 @@
     .town-spot-river { left:3%; top:53%; }
     .town-spot-sea { right:4%; bottom:5%; }
     .town-map-hint { margin:8px 0 0; color:#b8d0c3; font-size:.72rem; text-align:center; }
+    .town-equipped-title { margin:4px 0 0; color:#f1d98c; font-size:.76rem; font-weight:700; text-align:center; }
     @media (max-width:420px) { .town-map-art { min-height:370px; } .town-map-place { min-width:88px; padding:8px 9px; font-size:.74rem; } .town-map-place span { font-size:1.35rem; } .town-spot { min-width:0; width:41%; padding:7px 5px; } .town-spot span { font-size:1.15rem; } .town-spot strong { font-size:.72rem; } .town-spot small { font-size:.6rem; } }
     .town-view-hidden { display:none !important; }
     .town-return { width:100%; min-height:44px; margin:0 0 12px; color:#e1eee8; background:#42676a; }
@@ -364,7 +365,7 @@
     </header>
 
     <section class="town-map" id="townMap" aria-label="町のマップ">
-      <div class="town-map-heading"><strong>小さな釣り町</strong><small>行きたい場所を選ぼう</small></div>
+      <div class="town-map-heading"><strong>小さな釣り町</strong><small>行きたい場所を選ぼう</small><div class="town-equipped-title" id="townEquippedTitle">称号：見習い釣り人</div></div>
       <div class="town-map-art">
         <button class="town-map-place town-home" type="button" data-destination="records"><span>🏡</span>自宅・図鑑</button>
         <button class="town-map-place town-tackle" type="button" data-destination="shop"><span>🎣</span>釣具店</button>
@@ -1068,6 +1069,11 @@
       { id:"gearThree", title:"道具にこだわる", description:"釣具を合計3段階強化する", reward:"道具の目利き", test:() => Object.values(gearLevels).reduce((sum, level) => sum + (Number(level) || 0), 0) >= 3 },
       { id:"gearMax", title:"最高の相棒", description:"竿・リール・糸をすべて最大レベルにする", reward:"伝説の釣り師", test:() => gear.every(item => (Number(gearLevels[item.id]) || 0) >= item.max) }
     ];
+    function renderTownTitle() {
+      const title = equippedTitle || "見習い釣り人";
+      const element = document.querySelector("#townEquippedTitle");
+      if (element) element.textContent = "称号：" + title;
+    }
     function renderAchievements() {
       const unlocked = achievementDefinitions.filter(item => item.test());
       if (!achievementDefinitions.some(item => item.reward === equippedTitle)) equippedTitle = "";
@@ -1091,6 +1097,7 @@
       equippedTitle = title;
       try { if (equippedTitle) localStorage.setItem(titleStorageKey, equippedTitle); else localStorage.removeItem(titleStorageKey); } catch (error) {}
       renderAchievements();
+      renderTownTitle();
     });
     function renderDataSummary() {
       const discovered = fishCatalog.filter(fish => catchRecords.some(item => item.name === fish.name)).length;
@@ -1117,6 +1124,7 @@
     renderCatchRecords();
     renderShop();
     renderAchievements();
+    renderTownTitle();
   </script>
 </body>
 </html>
