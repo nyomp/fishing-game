@@ -257,6 +257,18 @@
     @media (max-width:420px) { .town-map-art { min-height:165px; } .town-map-place { min-width:76px; padding:6px; font-size:.68rem; } }
     .town-view-hidden { display:none !important; }
     .town-return { width:100%; min-height:44px; margin:0 0 12px; color:#e1eee8; background:#42676a; }
+    .spot-map-art { position:relative; min-height:270px; overflow:hidden; border:1px solid #789c83; border-radius:13px; background:linear-gradient(145deg,#9ebd83 0 42%,#d5c58f 42% 100%); }
+    .spot-map-art:before { content:""; position:absolute; left:34%; top:-18%; width:34%; height:140%; border-radius:50%; border:20px solid #4b9291; transform:rotate(28deg); opacity:.9; }
+    .spot-map-art:after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(25deg,transparent 0 28px,#ffffff18 29px 31px); pointer-events:none; }
+    .spot-map-place { position:absolute; z-index:1; width:42%; min-height:68px; padding:8px; border:2px solid #f4edce; border-radius:12px; background:#24433fee; color:#fff8df; box-shadow:0 3px 9px #10282d66; }
+    .spot-map-place span { display:block; font-size:1.55rem; }
+    .spot-map-place strong { display:block; font-size:.78rem; }
+    .spot-map-place small { display:block; margin-top:2px; color:#c6ddce; font-size:.64rem; font-weight:500; }
+    .spot-map-place:active { transform:scale(.96); }
+    .spot-map-pond { left:4%; top:7%; } .spot-map-stream { right:4%; top:7%; }
+    .spot-map-river { left:4%; bottom:7%; } .spot-map-sea { right:4%; bottom:7%; }
+    .spot-map-note { margin:9px 0 0; color:#a8c9bd; font-size:.72rem; text-align:center; }
+    @media(max-width:420px) { .spot-map-art { min-height:245px; } .spot-map-place { width:44%; min-height:64px; padding:6px; } }
   </style>
 </head>
 <body>
@@ -275,15 +287,22 @@
         <button class="town-map-place town-home" type="button" data-destination="records"><span>🏡</span>自宅・図鑑</button>
         <button class="town-map-place town-tackle" type="button" data-destination="shop"><span>🎣</span>釣具店</button>
         <button class="town-map-place town-fish" type="button" data-destination="shop"><span>🐟</span>魚屋</button>
-        <button class="town-map-place town-water" type="button" data-destination="fishing"><span>🌿</span>釣り場</button>
+        <button class="town-map-place town-water" type="button" data-destination="fishingSelection"><span>🌿</span>釣り場</button>
       </div>
       <p class="town-map-hint">施設を選ぶと、その場所の機能へ移動します。</p>
     </section>
     <button class="town-return town-view-hidden" id="townReturn" type="button">← 町のマップへ戻る</button>
     <section class="spot-picker" id="spotPicker" aria-label="釣り場マップ">
       <div class="spot-heading"><strong>釣り場マップ</strong><small>場所を選んで釣りをしよう</small></div>
-      <div class="spot-grid" id="spotGrid"></div>
+      <div class="spot-map-art" id="spotGrid" aria-label="釣り場選択マップ">
+        <button class="spot-map-place spot-map-pond" type="button" data-spot="pond"><span>🏞️</span><strong>里の池</strong><small>フナ・コイ・ブルーギル</small></button>
+        <button class="spot-map-place spot-map-stream" type="button" data-spot="stream"><span>🌲</span><strong>山の渓流</strong><small>ヤマメ・イワナ・ニジマス</small></button>
+        <button class="spot-map-place spot-map-river" type="button" data-spot="river"><span>🌉</span><strong>大きな川</strong><small>ウグイ・ナマズ・コイ</small></button>
+        <button class="spot-map-place spot-map-sea" type="button" data-spot="sea"><span>🌊</span><strong>海辺の港</strong><small>アジ・サバ・メバル・クロダイ</small></button>
+      </div>
+      <p class="spot-map-note">行きたい釣り場を選んで出発しましょう。</p>
     </section>
+    <button class="town-return town-view-hidden" id="fishingReturn" type="button">← 釣り場マップへ戻る</button>
     <section class="scene" id="scene" aria-label="朝の池の釣り場">
       <div class="sun"></div>
       <div class="hill back"></div>
@@ -488,9 +507,7 @@
     });
 
     function renderSpots() {
-      spotGrid.innerHTML = fishingSpots.map(spot =>
-        '<button class="spot-button ' + (spot.id === currentSpot.id ? "selected" : "") + '" data-spot="' + spot.id + '"' + (state !== "idle" ? " disabled" : "") + '><span class="spot-icon">' + spot.icon + '</span><span><strong>' + spot.name + '</strong><small>' + spot.description + '</small></span></button>'
-      ).join("");
+      spotGrid.querySelectorAll("[data-spot]").forEach(button => { button.disabled = state !== "idle"; });
       spotBadge.textContent = currentSpot.name;
       scene.className = "scene " + currentSpot.scene;
     }
@@ -500,6 +517,7 @@
       if (!button || state !== "idle") return;
       currentSpot = fishingSpots.find(spot => spot.id === button.dataset.spot) || fishingSpots[0];
       renderSpots();
+      showTownView("fishing");
       status.textContent = currentSpot.name + "に到着しました。";
       log.textContent = "ここでは " + currentSpot.fish.join("・") + " などが釣れます。";
     });
@@ -817,8 +835,10 @@
 
     const townMap = document.querySelector("#townMap");
     const townReturn = document.querySelector("#townReturn");
+    const fishingReturn = document.querySelector("#fishingReturn");
     const townViewGroups = {
-      fishing: ["spotPicker", "scene", "status", "cast", "reel", "wait", "reset", "fightPanel", "log"],
+      fishingSelection: ["spotPicker"],
+      fishing: ["scene", "status", "cast", "reel", "wait", "reset", "fightPanel", "log"],
       shop: ["shopPanel"],
       records: ["catchRecords"]
     };
@@ -826,12 +846,14 @@
       const isTown = destination === "town";
       townMap.classList.toggle("town-view-hidden", !isTown);
       townReturn.classList.toggle("town-view-hidden", isTown);
+      fishingReturn.classList.toggle("town-view-hidden", destination !== "fishing");
       Object.values(townViewGroups).flat().forEach(id => {
         const element = document.getElementById(id);
         if (element) element.classList.add("town-view-hidden");
       });
       if (!isTown) {
         const group = destination === "fishing" ? townViewGroups.fishing
+          : destination === "fishingSelection" ? townViewGroups.fishingSelection
           : destination === "records" ? townViewGroups.records : townViewGroups.shop;
         group.forEach(id => document.getElementById(id)?.classList.remove("town-view-hidden"));
       }
@@ -842,6 +864,7 @@
       button.addEventListener("click", () => showTownView(button.dataset.destination));
     });
     townReturn.addEventListener("click", () => showTownView("town"));
+    fishingReturn.addEventListener("click", () => showTownView("fishingSelection"));
     showTownView("town");
     renderSpots();
     renderCatchRecords();
