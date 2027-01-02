@@ -193,12 +193,11 @@
     #reel:disabled, #wait:disabled { opacity: .42; }
     button:disabled { opacity: .42; cursor: default; }
     #reset { color: #e1eee8; background: #42676a; }
-    /* Reserve a permanent area for fight information so the scene and controls never jump. */
-    .fight-slot { height:270px; margin-top:8px; position:relative; }
+    /* Show fight status as an overlay on the fishing scene without changing its size. */
     .fight {
-      display:none; position:relative; z-index:8; width:100%; height:100%;
-      margin:0; padding:8px 10px; border:1px solid #d8e9cf88; border-radius:12px;
-      background:#09252deF; box-shadow:0 4px 16px #06141799;
+      display:none; position:absolute; z-index:8; inset:6px;
+      margin:0; padding:6px 8px; border:1px solid #d8e9cf88; border-radius:10px;
+      background:#09252df2; box-shadow:0 4px 16px #06141799;
       backdrop-filter:blur(4px); overflow-y:auto; scrollbar-width:thin;
     }
     .fight.visible { display:block; }
@@ -361,8 +360,6 @@
       <img class="jumping-fish" id="jumpingFish" src="./assets/fish/funa.png" alt="">
       <div class="reeds">♨</div>
       <div class="shore"></div>
-    </section>
-    <div class="fight-slot">
     <section class="fight" id="fightPanel" aria-live="polite">
       
       <div class="fight-visual resting" id="fightVisual">
@@ -382,7 +379,6 @@
       </div>
       <p class="fight-note" id="fightNote">魚が暴れたら「竿をためる」、おとなしい時に「巻く！」</p>
     </section>
-    </div>
     <p class="status" id="status">池のほとりに到着しました。</p>
     <div class="actions">
       <button id="cast">仕掛けを投げる</button>
