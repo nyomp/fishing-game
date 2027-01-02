@@ -193,21 +193,24 @@
     #reel:disabled, #wait:disabled { opacity: .42; }
     button:disabled { opacity: .42; cursor: default; }
     #reset { color: #e1eee8; background: #42676a; }
+    /* Give the fight panel extra scene height so wrapped instructions remain readable. */
+    .scene:has(.fight.visible) { height:clamp(300px, 65vw, 380px); }
     .fight {
       display:none; position:absolute; z-index:8; left:8px; right:8px; bottom:8px;
-      margin:0; padding:9px 11px; border:1px solid #d8e9cf88; border-radius:12px;
-      background:#09252de8; box-shadow:0 4px 16px #06141799;
-      backdrop-filter:blur(4px); max-height:90%; overflow-y:auto;
+      margin:0; padding:12px 13px; border:1px solid #d8e9cf88; border-radius:12px;
+      background:#09252deF; box-shadow:0 4px 16px #06141799;
+      backdrop-filter:blur(4px); max-height:calc(100% - 16px); overflow-y:auto;
+      scrollbar-width:thin;
     }
     .fight.visible { display:block; }
-    .fight .fight-visual { gap:8px; margin-bottom:5px; padding:5px 7px; }
-    .fight .fish-icon { width:76px; height:48px; }
-    .fight .fight-visual strong { font-size:.84rem; }
-    .fight .fight-visual small { font-size:.7rem; }
-    .fight .fight-size { font-size:.76rem; }
-    .fight .meter-label, .fight .tension-label { margin:6px 0 4px; font-size:.72rem; }
-    .fight .meter, .fight .tension-meter { height:10px; }
-    .fight .fight-note { margin:5px 0 0; font-size:.7rem; }
+    .fight .fight-visual { gap:9px; margin-bottom:7px; padding:7px 8px; }
+    .fight .fish-icon { width:76px; height:48px; flex:0 0 76px; }
+    .fight .fight-visual strong { display:block; font-size:.84rem; line-height:1.35; }
+    .fight .fight-visual small { display:block; margin-top:3px; font-size:.72rem; line-height:1.4; }
+    .fight .fight-size { font-size:.78rem; line-height:1.4; }
+    .fight .meter-label, .fight .tension-label { margin:8px 0 5px; font-size:.74rem; }
+    .fight .meter, .fight .tension-meter { height:11px; }
+    .fight .fight-note { margin:8px 0 1px; font-size:.74rem; line-height:1.5; overflow-wrap:anywhere; }
     .meter-label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 7px; color: #c0d9d0; font-size: .82rem; }
     .meter { height: 13px; overflow: hidden; border-radius: 99px; background: #ffffff20; }
     .meter-fill { width: 0%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #83c98d, #e7d36d, #df795e); transition: width .2s; }
