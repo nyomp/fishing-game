@@ -604,7 +604,7 @@
       if (!item || level >= item.max || money < item.costs[level]) return;
       money -= item.costs[level];
       gearLevels[item.id] = level + 1;
-      saveEconomy(); renderShop();
+      saveEconomy(); renderShop(); renderAchievements();
       log.textContent = item.name + "を強化した！ " + item.effect(level + 1) + "！";
     });
     inventoryList.addEventListener("click", event => {
